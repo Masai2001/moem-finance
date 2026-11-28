@@ -1,0 +1,103 @@
+export type TxType = 'gasto' | 'ingreso'
+export type UnitKind = 'personal' | 'negocio'
+export type CategoryScope = 'personal' | 'negocio' | 'ambos'
+export type RuleSource = 'sistema' | 'usuario' | 'aprendida'
+export type ThemeMode = 'system' | 'light' | 'dark'
+export type PeriodMode = 'dia' | 'semana' | 'mes' | 'rango'
+
+export interface Unit {
+  id: string
+  name: string
+  shortName: string
+  kind: UnitKind
+  color: string
+  archived: 0 | 1
+  sort: number
+}
+
+export interface Category {
+  id: string
+  name: string
+  type: TxType
+  scope: CategoryScope
+  archived: 0 | 1
+  sort: number
+}
+
+export interface Rule {
+  id: string
+  pattern: string
+  categoryId: string
+  unitId: string | null
+  type: TxType | 'ambos'
+  source: RuleSource
+}
+
+export interface Transaction {
+  id: string
+  type: TxType
+  amountCents: number
+  merchant: string
+  categoryId: string
+  unitId: string
+  date: string
+  account: string
+  notes: string
+  photoCount: number
+  demo: 0 | 1
+  createdAt: number
+  updatedAt: number
+}
+
+export interface PhotoRecord {
+  id: string
+  txId: string
+  blob: Blob
+  createdAt: number
+}
+
+export interface Budget {
+  id: string
+  categoryId: string
+  month: string
+  amountCents: number
+}
+
+export interface Account {
+  name: string
+  lastUsed: number
+}
+
+export interface Setting {
+  key: string
+  value: string
+}
+
+export interface ChangeLogEntry {
+  seq?: number
+  at: number
+  entity: string
+  op: 'put' | 'delete' | 'replace'
+  id: string
+}
+
+export interface TxInput {
+  type: TxType
+  amountCents: number
+  merchant: string
+  categoryId: string
+  unitId: string
+  date: string
+  account: string
+  notes: string
+}
+
+export interface PeriodState {
+  mode: PeriodMode
+  anchor: string
+  from: string
+  to: string
+}
+
+export const MAX_PHOTOS = 8
+export const TZ = 'America/New_York'
