@@ -9,6 +9,8 @@ import type {
   Budget,
   Category,
   ChangeLogEntry,
+  FixedExpense,
+  IncomeSource,
   PhotoRecord,
   Rule,
   Setting,
@@ -27,6 +29,8 @@ export class FinanceDB extends Dexie {
   accounts!: Table<Account, string>
   settings!: Table<Setting, string>
   changes!: Table<ChangeLogEntry, number>
+  sources!: Table<IncomeSource, string>
+  fixedExpenses!: Table<FixedExpense, string>
 
   constructor() {
     super('moem-finance')
@@ -60,6 +64,19 @@ export class FinanceDB extends Dexie {
         const next = remapBudgetCategory(budget.categoryId)
         if (next !== budget.categoryId) budget.categoryId = next
       })
+    })
+    this.version(3).stores({
+      transactions: 'id, date, unitId, categoryId, type, demo, side, sourceId, fixedId',
+      photos: 'id, txId',
+      units: 'id, sort',
+      categories: 'id, type, sort',
+      rules: 'id, source, categoryId',
+      budgets: 'id, month, categoryId',
+      accounts: 'name',
+      settings: 'key',
+      changes: '++seq, at, entity',
+      sources: 'id, sort, archived',
+      fixedExpenses: 'id, sort, archived, side',
     })
   }
 }
@@ -223,6 +240,7 @@ async function rememberUse(input: TxInput, now: number): Promise<void> {
   if (input.unitId) await db.settings.put({ key: 'lastUnitId', value: input.unitId })
   await db.settings.put({ key: 'lastType', value: input.type })
   await db.settings.put({ key: 'side', value: input.side })
+  await db.settings.put({ key: `lastCategory:${input.side}:${input.type}`, value: input.categoryId })
   await db.settings.put({ key: 'lastAccount', value: input.account })
 }
 
@@ -315,6 +333,20 @@ export async function addPhotoToTransaction(txId: string, blob: Blob): Promise<v
     await db.transactions.update(txId, { photoCount, updatedAt: now })
     await log({ entity: 'photo', op: 'put', id: photoId })
     await log({ entity: 'transaction', op: 'put', id: txId })
+  })
+}
+
+export async function saveSource(source: IncomeSource): Promise<void> {
+  await db.transaction('rw', db.sources, db.changes, async () => {
+    await db.sources.put(source)
+    await log({ entity: 'source', op: 'put', id: source.id })
+  })
+}
+
+export async function saveFixedExpense(item: FixedExpense): Promise<void> {
+  await db.transaction('rw', db.fixedExpenses, db.changes, async () => {
+    await db.fixedExpenses.put(item)
+    await log({ entity: 'fixed', op: 'put', id: item.id })
   })
 }
 

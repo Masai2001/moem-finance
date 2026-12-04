@@ -6,6 +6,9 @@ export type Route =
   | { name: 'budgets' }
   | { name: 'settings' }
   | { name: 'new' }
+  | { name: 'quick'; type: 'gasto' | 'ingreso' }
+  | { name: 'sources' }
+  | { name: 'fixed' }
   | { name: 'edit'; id: string }
   | { name: 'detail'; id: string }
   | { name: 'rules' }
@@ -20,6 +23,10 @@ export function parseHash(hash: string): Route {
   if (path === '/presupuesto') return { name: 'budgets' }
   if (path === '/ajustes') return { name: 'settings' }
   if (path === '/nuevo') return { name: 'new' }
+  if (path === '/rapido/gasto') return { name: 'quick', type: 'gasto' }
+  if (path === '/rapido/ingreso') return { name: 'quick', type: 'ingreso' }
+  if (path === '/fuentes') return { name: 'sources' }
+  if (path === '/fijos') return { name: 'fixed' }
   if (path === '/reglas') return { name: 'rules' }
   if (path === '/unidades') return { name: 'units' }
   if (path === '/respaldo') return { name: 'backup' }

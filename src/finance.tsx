@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { addPhotoToTransaction, clearTransactions, createTransaction, db, deleteTransaction, ensureSeed, holdStorage, isQuotaError, updateTransaction } from './lib/db.ts'
 import { loadDemo } from './lib/demo.ts'
 import { startOfMonth, todayISO } from './lib/dates.ts'
-import type { Account, Budget, Category, PeriodState, PhotoRecord, Rule, Side, ThemeMode, Transaction, TxInput, TxType, Unit } from './lib/types.ts'
+import type { Account, Budget, Category, FixedExpense, IncomeSource, PeriodState, PhotoRecord, Rule, Side, ThemeMode, Transaction, TxInput, TxType, Unit } from './lib/types.ts'
 import { BrandSplash } from './brand.tsx'
 import { useI18n } from './i18n.tsx'
 import { categoryLabel, LANG_STORAGE, t, unitLabel } from './lib/i18n.ts'
@@ -21,6 +21,8 @@ export interface FinanceValue {
   rules: Rule[]
   budgets: Budget[]
   accounts: Account[]
+  sources: IncomeSource[]
+  fixedExpenses: FixedExpense[]
   activeUnits: Unit[]
   side: Side
   setSide: (side: Side) => void
@@ -37,6 +39,7 @@ export interface FinanceValue {
   lastUnitId: string
   lastType: TxType
   lastAccount: string
+  lastCategory: (side: Side, type: TxType) => string
   categoryName: (id: string) => string
   unitOf: (id: string | null | undefined) => Unit | undefined
   unitTitle: (unit: Unit | undefined, field?: 'name' | 'shortName') => string
@@ -104,6 +107,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     return rows.sort((a, b) => b.lastUsed - a.lastUsed || a.name.localeCompare(b.name, 'es'))
   }, [ready])
   const settings = useLiveQuery(async () => (ready ? db.settings.toArray() : null), [ready])
+  const sources = useLiveQuery(async () => (ready ? (await db.sources.toArray()).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, 'es')) : null), [ready])
+  const fixedExpenses = useLiveQuery(async () => (ready ? (await db.fixedExpenses.toArray()).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, 'es')) : null), [ready])
 
   useEffect(() => {
     if (!settings || sideApplied.current) return
@@ -133,7 +138,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<FinanceValue | null>(() => {
-    if (!ready || !transactions || !units || !categories || !rules || !budgets || !accounts || !settings) return null
+    if (!ready || !transactions || !units || !categories || !rules || !budgets || !accounts || !settings || !sources || !fixedExpenses) return null
     const setting = (key: string) => settings.find((item) => item.key === key)?.value ?? ''
     const lastType = setting('lastType') === 'ingreso' ? 'ingreso' : 'gasto'
     return {
@@ -143,6 +148,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       rules,
       budgets,
       accounts,
+      sources,
+      fixedExpenses,
       activeUnits: units.filter((unit) => unit.archived === 0 && unit.kind === 'negocio'),
       side,
       setSide,
@@ -163,6 +170,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       lastUnitId: setting('lastUnitId') && setting('lastUnitId') !== 'personal' ? setting('lastUnitId') : 'handyman',
       lastType,
       lastAccount: setting('lastAccount'),
+      lastCategory: (entrySide, entryType) => setting(`lastCategory:${entrySide}:${entryType}`),
       categoryName: (id: string) => categoryLabel(id, categories.find((category) => category.id === id)?.name),
       unitOf: (id: string | null | undefined) => (id ? units.find((unit) => unit.id === id) : undefined),
       unitTitle: (unit: Unit | undefined, field: 'name' | 'shortName' = 'shortName') => (unit ? unitLabel(unit, field) : ''),
@@ -212,7 +220,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         }
       },
     }
-  }, [accounts, budgets, categories, fail, installEvent, lang, notify, period, ready, rules, setSide, setTheme, settings, side, theme, toast, transactions, unitFilter, units])
+  }, [accounts, budgets, categories, fail, fixedExpenses, installEvent, lang, notify, period, ready, rules, setSide, setTheme, settings, side, sources, theme, toast, transactions, unitFilter, units])
 
   if (bootError) {
     return <div className="splash"><div><BrandSplash /><p className="muted">{bootError}</p></div></div>

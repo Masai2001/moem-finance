@@ -1,4 +1,4 @@
-import { ChartColumn, Ellipsis, House, PiggyBank, Plus } from 'lucide-react'
+import { ChartColumn, Ellipsis, House, PiggyBank } from 'lucide-react'
 import { Component, type ReactNode } from 'react'
 import { FinanceProvider, useFinance } from './finance.tsx'
 import { LanguageProvider, useI18n } from './i18n.tsx'
@@ -7,11 +7,14 @@ import { AnalysisPage } from './pages/Analysis.tsx'
 import { BackupPage } from './pages/Backup.tsx'
 import { BudgetsPage } from './pages/Budgets.tsx'
 import { DetailPage } from './pages/Detail.tsx'
+import { FixedPage } from './pages/Fixed.tsx'
 import { FormPage } from './pages/Form.tsx'
 import { HomePage } from './pages/Home.tsx'
 import { ReportPage } from './pages/Report.tsx'
 import { RulesPage } from './pages/Rules.tsx'
+import { QuickPage } from './pages/Quick.tsx'
 import { SettingsPage } from './pages/Settings.tsx'
+import { SourcesPage } from './pages/Sources.tsx'
 import { UnitsPage } from './pages/Units.tsx'
 import { useRoute, type Route } from './router.ts'
 import { BrandSplash } from './brand.tsx'
@@ -43,6 +46,9 @@ function Screen({ route }: { route: Route }) {
   if (route.name === 'budgets') return <BudgetsPage />
   if (route.name === 'settings') return <SettingsPage />
   if (route.name === 'new') return <FormPage />
+  if (route.name === 'quick') return <QuickPage type={route.type} />
+  if (route.name === 'sources') return <SourcesPage />
+  if (route.name === 'fixed') return <FixedPage />
   if (route.name === 'edit') return <FormPage id={route.id} />
   if (route.name === 'detail') return <DetailPage id={route.id} />
   if (route.name === 'rules') return <RulesPage />
@@ -81,7 +87,10 @@ function Shell() {
         <nav className="bottom-nav no-print" aria-label={t('nav.main')}>
           <a className={cx('nav-link', route.name === 'home' && 'on')} href="#/" data-testid="nav-home"><House size={22} />{t('nav.home')}</a>
           <a className={cx('nav-link', route.name === 'analysis' && 'on')} href="#/analisis" data-testid="nav-analysis"><ChartColumn size={22} />{t('nav.analysis')}</a>
-          <a className="fab" href="#/nuevo" data-testid="fab-add" aria-label={t('nav.add')}><Plus size={30} /></a>
+          <span className="fab-pair">
+            <a className="fab-mini" href="#/rapido/gasto" data-testid="quick-expense">{t('nav.quickExpense')}</a>
+            <a className="fab-mini income" href="#/rapido/ingreso" data-testid="quick-income">{t('nav.quickIncome')}</a>
+          </span>
           <a className={cx('nav-link', route.name === 'budgets' && 'on')} href="#/presupuesto" data-testid="nav-budgets"><PiggyBank size={22} />{t('nav.budgets')}</a>
           <a className={cx('nav-link', route.name === 'settings' && 'on')} href="#/ajustes" data-testid="nav-settings"><Ellipsis size={22} />{t('nav.more')}</a>
         </nav>

@@ -4,7 +4,8 @@ export type UnitKind = 'personal' | 'negocio'
 export type CategoryScope = 'personal' | 'negocio' | 'ambos'
 export type RuleSource = 'sistema' | 'usuario' | 'aprendida'
 export type ThemeMode = 'system' | 'light' | 'dark'
-export type PeriodMode = 'dia' | 'semana' | 'mes' | 'rango'
+export type PeriodMode = 'dia' | 'semana' | 'mes' | 'trimestre' | 'ano' | 'rango'
+export type PayFrequency = 'semanal' | 'quincenal' | 'mensual' | 'anual'
 
 export interface Unit {
   id: string
@@ -49,6 +50,8 @@ export interface Transaction {
   notes: string
   photoCount: number
   demo: 0 | 1
+  sourceId?: string | null
+  fixedId?: string | null
   labelKey?: string
   notesKey?: string
   createdAt: number
@@ -67,6 +70,33 @@ export interface Budget {
   categoryId: string
   month: string
   amountCents: number
+}
+
+export interface IncomeSource {
+  id: string
+  name: string
+  amountCents: number | null
+  frequency: PayFrequency | null
+  side: Side
+  archived: 0 | 1
+  sort: number
+  createdAt: number
+}
+
+export interface FixedExpense {
+  id: string
+  name: string
+  amountCents: number
+  categoryId: string
+  side: Side
+  unitId: string | null
+  frequency: PayFrequency
+  dueDay: number
+  dueMonth: number | null
+  anchor: string | null
+  archived: 0 | 1
+  sort: number
+  createdAt: number
 }
 
 export interface Account {
@@ -97,6 +127,8 @@ export interface TxInput {
   date: string
   account: string
   notes: string
+  sourceId?: string | null
+  fixedId?: string | null
 }
 
 export interface PeriodState {

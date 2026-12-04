@@ -57,6 +57,8 @@ export function SettingsPage() {
         <a className="link-row" href="#/unidades">{t('settings.units')}</a>
         <a className="link-row" href="#/reglas">{t('settings.rules')}</a>
         <a className="link-row" href="#/respaldo">{t('settings.backup')}</a>
+        <a className="link-row" href="#/fuentes">{t('source.title')}</a>
+        <a className="link-row" href="#/fijos">{t('fixed.title')}</a>
       </div>
       <section className="card">
         <h2>{t('settings.install')}</h2>

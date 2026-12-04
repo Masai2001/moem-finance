@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { db } from './db.ts'
 import { todayISO } from './dates.ts'
 import { migrateRecord } from './migrate.ts'
-import type { Account, Budget, Category, ChangeLogEntry, Rule, Setting, Side, Transaction, Unit } from './types.ts'
+import type { Account, Budget, Category, ChangeLogEntry, FixedExpense, IncomeSource, Rule, Setting, Side, Transaction, Unit } from './types.ts'
 
 export interface BackupData {
   app: 'moem-finance' | 'caja'
@@ -14,6 +14,8 @@ export interface BackupData {
   rules: Rule[]
   budgets: Budget[]
   accounts: Account[]
+  sources?: IncomeSource[]
+  fixedExpenses?: FixedExpense[]
   transactions: Transaction[]
   settings: Setting[]
   changes: ChangeLogEntry[]
@@ -21,12 +23,14 @@ export interface BackupData {
 }
 
 export async function buildBackup(side?: Side | null): Promise<{ blob: Blob; filename: string }> {
-  const [units, categories, rules, budgets, accounts, allTransactions, settings, changes, allPhotos] = await Promise.all([
+  const [units, categories, rules, budgets, accounts, allSources, allFixed, allTransactions, settings, changes, allPhotos] = await Promise.all([
     db.units.toArray(),
     db.categories.toArray(),
     db.rules.toArray(),
     db.budgets.toArray(),
     db.accounts.toArray(),
+    db.sources.toArray(),
+    db.fixedExpenses.toArray(),
     db.transactions.toArray(),
     db.settings.toArray(),
     db.changes.toArray(),
@@ -45,6 +49,8 @@ export async function buildBackup(side?: Side | null): Promise<{ blob: Blob; fil
     rules,
     budgets,
     accounts,
+    sources: side ? allSources.filter((item) => item.side === side) : allSources,
+    fixedExpenses: side ? allFixed.filter((item) => item.side === side) : allFixed,
     transactions,
     settings,
     changes,
@@ -73,6 +79,8 @@ export async function importBackup(file: Blob): Promise<{ transactions: number; 
   const rules = asArray<Rule>(parsed.rules)
   const budgets = asArray<Budget>(parsed.budgets)
   const accounts = asArray<Account>(parsed.accounts)
+  const sources = Array.isArray(parsed.sources) ? parsed.sources : []
+  const fixedExpenses = Array.isArray(parsed.fixedExpenses) ? parsed.fixedExpenses : []
   const transactions = asArray<Transaction>(parsed.transactions)
   const settings = asArray<Setting>(parsed.settings)
   const changes = asArray<ChangeLogEntry>(parsed.changes ?? [])
@@ -95,21 +103,25 @@ export async function importBackup(file: Blob): Promise<{ transactions: number; 
   }
   if (!settings.some((item) => item.key === 'seeded')) settings.push({ key: 'seeded', value: '1' })
   if (parsed.part === 'lado') {
-    await db.transaction('rw', db.transactions, db.photos, db.changes, async () => {
+    await db.transaction('rw', [db.transactions, db.photos, db.sources, db.fixedExpenses, db.changes], async () => {
       for (const tx of transactions) await db.transactions.put(tx)
       for (const photo of photoRows) await db.photos.put(photo)
+      for (const source of sources) await db.sources.put(source)
+      for (const item of fixedExpenses) await db.fixedExpenses.put(item)
       await db.changes.add({ at: Date.now(), entity: 'database', op: 'put', id: 'import-lado' })
     })
     return { transactions: transactions.length, photos: photoRows.length }
   }
 
-  await db.transaction('rw', [db.units, db.categories, db.rules, db.budgets, db.accounts, db.transactions, db.photos, db.settings, db.changes], async () => {
+  await db.transaction('rw', [db.units, db.categories, db.rules, db.budgets, db.accounts, db.sources, db.fixedExpenses, db.transactions, db.photos, db.settings, db.changes], async () => {
     await Promise.all([
       db.units.clear(),
       db.categories.clear(),
       db.rules.clear(),
       db.budgets.clear(),
       db.accounts.clear(),
+      db.sources.clear(),
+      db.fixedExpenses.clear(),
       db.transactions.clear(),
       db.photos.clear(),
       db.settings.clear(),
@@ -120,6 +132,8 @@ export async function importBackup(file: Blob): Promise<{ transactions: number; 
     if (rules.length) await db.rules.bulkAdd(rules)
     if (budgets.length) await db.budgets.bulkAdd(budgets)
     if (accounts.length) await db.accounts.bulkAdd(accounts)
+    if (sources.length) await db.sources.bulkAdd(sources)
+    if (fixedExpenses.length) await db.fixedExpenses.bulkAdd(fixedExpenses)
     if (transactions.length) await db.transactions.bulkAdd(transactions)
     if (photoRows.length) await db.photos.bulkAdd(photoRows)
     await db.settings.bulkAdd(settings)

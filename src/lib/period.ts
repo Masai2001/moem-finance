@@ -85,6 +85,39 @@ export function resolvePeriod(state: PeriodState): ResolvedPeriod {
       detail: formatSpan(from, to),
     }
   }
+  if (state.mode === 'trimestre') {
+    const month = Number(state.anchor.slice(5, 7))
+    const startMonth = Math.floor((month - 1) / 3) * 3 + 1
+    const start = `${state.anchor.slice(0, 4)}-${String(startMonth).padStart(2, '0')}-01`
+    const end = endOfMonth(shiftMonth(start, 2))
+    const prevStart = shiftMonth(start, -3)
+    return {
+      mode: 'trimestre',
+      start,
+      end,
+      prevStart,
+      prevEnd: endOfMonth(shiftMonth(prevStart, 2)),
+      label: formatSpan(start, end),
+      title: t('period.quarter'),
+      detail: formatSpan(start, end),
+    }
+  }
+  if (state.mode === 'ano') {
+    const year = state.anchor.slice(0, 4)
+    const start = `${year}-01-01`
+    const end = `${year}-12-31`
+    const prev = String(Number(year) - 1)
+    return {
+      mode: 'ano',
+      start,
+      end,
+      prevStart: `${prev}-01-01`,
+      prevEnd: `${prev}-12-31`,
+      label: year,
+      title: year,
+      detail: year,
+    }
+  }
   const start = startOfMonth(state.anchor)
   const end = endOfMonth(state.anchor)
   const prevAnchor = shiftMonth(start, -1)
@@ -104,6 +137,8 @@ export function shiftPeriod(state: PeriodState, dir: -1 | 1): PeriodState {
   if (state.mode === 'dia') return { ...state, anchor: addDays(state.anchor, dir) }
   if (state.mode === 'semana') return { ...state, anchor: addDays(state.anchor, dir * 7) }
   if (state.mode === 'mes') return { ...state, anchor: shiftMonth(state.anchor, dir) }
+  if (state.mode === 'trimestre') return { ...state, anchor: shiftMonth(state.anchor, dir * 3) }
+  if (state.mode === 'ano') return { ...state, anchor: shiftMonth(state.anchor, dir * 12) }
   const days = daysInclusive(state.from, state.to)
   const span = Math.max(1, days)
   return { ...state, from: addDays(state.from, dir * span), to: addDays(state.to, dir * span) }

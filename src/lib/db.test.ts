@@ -107,4 +107,34 @@ describe('respaldo', () => {
     expect(tx?.notes).toBe('sigue')
     expect(await Dexie.exists('caja')).toBe(false)
   })
+
+  it('pasa a la versión 3 sin borrar movimientos, fotos ni el lado', async () => {
+    await db.delete()
+    const legacy = new Dexie('moem-finance')
+    legacy.version(2).stores({
+      transactions: 'id, date, unitId, categoryId, type, demo, side',
+      photos: 'id, txId',
+      units: 'id, sort',
+      categories: 'id, type, sort',
+      rules: 'id, source, categoryId',
+      budgets: 'id, month, categoryId',
+      accounts: 'name',
+      settings: 'key',
+      changes: '++seq, at, entity',
+    })
+    await legacy.open()
+    await legacy.table('transactions').add({
+      id: 'keep', type: 'ingreso', amountCents: 5000, merchant: 'Rodie', categoryId: 'salario', side: 'personal', unitId: null, date: '2026-11-04', account: 'Navy Federal', notes: 'sigue', photoCount: 1, demo: 0, createdAt: 1, updatedAt: 1,
+    })
+    await legacy.table('photos').add({ id: 'ph', txId: 'keep', blob: new Blob(['z']), createdAt: 1 })
+    legacy.close()
+    await db.open()
+    const tx = await db.transactions.get('keep')
+    expect(tx?.notes).toBe('sigue')
+    expect(tx?.side).toBe('personal')
+    expect(tx?.categoryId).toBe('salario')
+    expect(await db.photos.count()).toBe(1)
+    expect(await db.sources.count()).toBe(0)
+    expect(await db.fixedExpenses.count()).toBe(0)
+  })
 })

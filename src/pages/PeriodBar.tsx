@@ -5,14 +5,16 @@ import { goToToday, resolvePeriod, shiftPeriod } from '../lib/period.ts'
 import { cx } from '../lib/text.ts'
 import type { PeriodMode, PeriodState, Side, Unit } from '../lib/types.ts'
 
-const MODES: { id: PeriodMode; label: 'period.day' | 'period.week' | 'period.month' | 'period.range' }[] = [
+const MODES: { id: PeriodMode; label: 'period.day' | 'period.week' | 'period.month' | 'period.quarter' | 'period.year' | 'period.range' }[] = [
   { id: 'dia', label: 'period.day' },
   { id: 'semana', label: 'period.week' },
   { id: 'mes', label: 'period.month' },
+  { id: 'trimestre', label: 'period.quarter' },
+  { id: 'ano', label: 'period.year' },
   { id: 'rango', label: 'period.range' },
 ]
 
-export function PeriodBar({ period, onChange }: { period: PeriodState; onChange: (period: PeriodState) => void }) {
+export function PeriodBar({ period, onChange, modes }: { period: PeriodState; onChange: (period: PeriodState) => void; modes?: PeriodMode[] }) {
   const today = todayISO()
   const range = resolvePeriod(period)
   const away = range.start > today || range.end < today
@@ -20,7 +22,7 @@ export function PeriodBar({ period, onChange }: { period: PeriodState; onChange:
   return (
     <div className="stack">
       <div className="chip-row" role="tablist" aria-label={t('period.label')}>
-        {MODES.map((mode) => (
+        {MODES.filter((mode) => !modes || modes.includes(mode.id)).map((mode) => (
           <button key={mode.id} type="button" data-testid={`period-${mode.id}`} className={cx('chip', period.mode === mode.id && 'on')} onClick={() => onChange({ ...period, mode: mode.id })}>
             {t(mode.label)}
           </button>
