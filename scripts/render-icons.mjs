@@ -2,17 +2,16 @@ import { chromium } from 'playwright'
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { coinSvg } from '../src/coin.ts'
+import { exactMarkSvg, markSvg } from '../src/coin.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const publicDir = resolve(root, 'public')
 
 const files = [
-  ['icon-192-v2.png', coinSvg({ size: 192, scale: 0.9 })],
-  ['icon-512-v2.png', coinSvg({ size: 512, scale: 0.9 })],
-  ['icon-maskable-512-v2.png', coinSvg({ size: 512, scale: 0.66 })],
-  ['apple-touch-icon-v2.png', coinSvg({ size: 180, scale: 0.86 })],
-  ['favicon-32-v2.png', coinSvg({ size: 32, scale: 0.92 })],
+  ['icon-192-v3.png', markSvg({ size: 192 })],
+  ['icon-512-v3.png', markSvg({ size: 512 })],
+  ['icon-maskable-512-v3.png', markSvg({ size: 512, scale: 0.8 })],
+  ['apple-touch-icon-v3.png', markSvg({ size: 180 })],
 ]
 
 const browser = await chromium.launch()
@@ -28,9 +27,13 @@ for (const [name, svg] of files) {
   console.log(name, png.length)
 }
 
-await writeFile(resolve(publicDir, 'favicon-v2.svg'), coinSvg({ size: 32, scale: 0.92 }))
+await writeFile(resolve(publicDir, 'favicon-v3.svg'), exactMarkSvg())
 await browser.close()
 
-for (const old of ['pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png', 'favicon.svg']) {
+for (const old of [
+  'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png', 'favicon.svg',
+  'favicon-v2.svg', 'favicon-32-v2.png', 'apple-touch-icon-v2.png',
+  'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png',
+]) {
   await rm(resolve(publicDir, old), { force: true })
 }

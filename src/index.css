@@ -267,7 +267,7 @@ textarea.field { min-height: 80px; resize: vertical; }
   justify-content: center;
   gap: 18px;
   padding: 28px 22px 40px;
-  background: #000000;
+  background: #0a0a0a;
   color: #ffffff;
 }
 .lang-gate .seg button {
@@ -286,7 +286,7 @@ textarea.field { min-height: 80px; resize: vertical; }
   gap: 8px;
   width: fit-content;
   max-width: 100%;
-  background: #000000;
+  background: #0a0a0a;
   color: #ffffff;
   border-radius: 16px;
   padding: 4px 12px 4px 6px;
@@ -299,9 +299,9 @@ textarea.field { min-height: 80px; resize: vertical; }
 .brand-words-lg span:first-child { font-size: 40px; letter-spacing: 0.08em; }
 .brand-words-lg span:last-child { font-size: 22px; letter-spacing: 0.28em; margin-top: 4px; }
 .brand-tag { margin: 8px 0 0; color: #2eb84b; font-weight: 700; letter-spacing: 0.08em; font-size: 16px; }
-.splash { background: #000000; color: #ffffff; }
+.splash { background: #0a0a0a; color: #ffffff; }
 .report-brand {
-  background: #000000;
+  background: #0a0a0a;
   color: #ffffff;
   border-radius: 18px;
   padding: 16px 16px 14px;
@@ -559,7 +559,7 @@ table.report td.num, table.report th.num { text-align: right; white-space: nowra
 @media print {
   .no-print { display: none !important; }
   body, .app-frame { background: white !important; color: black !important; box-shadow: none; width: 100%; max-width: none; }
-  .report-brand, .report-brand .brand-words { background: #000000 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-brand, .report-brand .brand-words { background: #0a0a0a !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .report-brand .brand-tag { color: #2eb84b !important; }
   .summary { break-inside: avoid; }
   .card, .tx { box-shadow: none; }

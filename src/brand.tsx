@@ -1,8 +1,10 @@
-import { coinMarkup } from './coin.ts'
+import { useId } from 'react'
+import { markMarkup } from './coin.ts'
 
 export function BrandMark({ size = 36 }: { size?: number }) {
+  const clipId = `moem${useId().replace(/:/g, '')}`
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" dangerouslySetInnerHTML={{ __html: coinMarkup() }} />
+    <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markMarkup(clipId, false) }} />
   )
 }
 
