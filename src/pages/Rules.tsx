@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useFinance } from '../finance.tsx'
+import { Avatar, AvatarPicker } from '../avatar.tsx'
+import { categoryAvatar } from '../lib/avatar.ts'
 import { categoryLabel, sideLabel, t, typeLabel } from '../lib/i18n.ts'
 import { deleteRule, restoreSystemRules, saveCategory, saveRule } from '../lib/db.ts'
 import type { CategoryScope, Rule, TxType } from '../lib/types.ts'
@@ -15,6 +17,8 @@ export function RulesPage() {
   const [catName, setCatName] = useState('')
   const [catType, setCatType] = useState<TxType>('gasto')
   const [catScope, setCatScope] = useState<CategoryScope>('negocio')
+  const [catIcon, setCatIcon] = useState('spark')
+  const [catColor, setCatColor] = useState('#2EB84B')
   const keywords = finance.rules.filter((rule) => rule.source !== 'aprendida').sort((a, b) => a.pattern.localeCompare(b.pattern, 'es'))
   const learned = finance.rules.filter((rule) => rule.source === 'aprendida').sort((a, b) => a.pattern.localeCompare(b.pattern, 'es'))
 
@@ -100,8 +104,19 @@ export function RulesPage() {
           <button className="btn danger" type="button" onClick={() => void deleteRule(rule.id)}>{t('rules.forget')}</button>
         </div>
       ))}
+      <h2>{t('avatar.title')}</h2>
+      {finance.categories.filter((category) => category.archived === 0).map((category) => {
+        const look = categoryAvatar(category)
+        return (
+          <div className="card" key={category.id}>
+            <div className="row-between"><Avatar {...look} label={categoryLabel(category.id, category.name)} /><span>{categoryLabel(category.id, category.name)}</span></div>
+            <AvatarPicker icon={look.icon} color={look.color} onChange={(next) => void saveCategory({ ...category, ...next })} />
+          </div>
+        )
+      })}
       <h2>{t('rules.newCategory')}</h2>
       <div className="card">
+        <AvatarPicker icon={catIcon} color={catColor} onChange={(next) => { setCatIcon(next.icon); setCatColor(next.color) }} />
         <input className="field" value={catName} placeholder={t('units.namePh')} onChange={(event) => setCatName(event.target.value)} />
         <div className="split">
           <select className="field" value={catType} onChange={(event) => setCatType(event.target.value as TxType)}>
@@ -124,6 +139,8 @@ export function RulesPage() {
             scope: catScope,
             archived: 0,
             sort: 50,
+            icon: catIcon,
+            color: catColor,
           }).then(() => {
             setCatName('')
             finance.notify(t('rules.categoryAdded'))

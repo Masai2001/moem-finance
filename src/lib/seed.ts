@@ -1,3 +1,4 @@
+import { defaultAvatar } from './glyphs.ts'
 import type { Account, Category, Rule, Side, Unit } from './types.ts'
 
 export const SEED_UNITS: Unit[] = [
@@ -5,7 +6,7 @@ export const SEED_UNITS: Unit[] = [
   { id: 'tiktok', name: 'TikTok Agency', shortName: 'TikTok', kind: 'negocio', color: '#7c5cbf', archived: 0, sort: 1 },
 ]
 
-export const SEED_CATEGORIES: Category[] = [
+const RAW_CATEGORIES: Category[] = [
   { id: 'comida', name: 'Comida', type: 'gasto', scope: 'personal', archived: 0, sort: 0 },
   { id: 'supermercado', name: 'Supermercado', type: 'gasto', scope: 'personal', archived: 0, sort: 1 },
   { id: 'vivienda', name: 'Renta/Vivienda', type: 'gasto', scope: 'personal', archived: 0, sort: 2 },
@@ -38,6 +39,8 @@ export const SEED_CATEGORIES: Category[] = [
   { id: 'pago-tiktok', name: 'Pago agencia TikTok', type: 'ingreso', scope: 'negocio', archived: 0, sort: 2 },
   { id: 'otros-ingreso-negocio', name: 'Otros', type: 'ingreso', scope: 'negocio', archived: 0, sort: 3 },
 ]
+
+export const SEED_CATEGORIES: Category[] = RAW_CATEGORIES.map((category) => ({ ...category, ...defaultAvatar(category.id) }))
 
 const RULES: [string, string, string, string | null, Rule['type']][] = [
   ['sys-home-depot', 'home depot', 'materiales', 'handyman', 'gasto'],

@@ -444,6 +444,15 @@ html.dark .side-switch .negocio.on { background: #14805e; color: #fff; }
 }
 .nav-link.on { color: #178a34; }
 html.dark .nav-link.on { color: #2eb84b; }
+.avatar { display: inline-grid; place-items: center; border-radius: 12px; flex: none; }
+.avatar svg { width: 62%; height: 62%; }
+.avatar-open { display: flex; align-items: center; gap: 10px; background: transparent; border: 0; padding: 0; font-weight: 700; }
+.icon-grid, .color-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.icon-cell { background: transparent; border: 2px solid transparent; border-radius: 14px; padding: 2px; }
+.icon-cell.on { border-color: var(--ink); }
+.color-cell { width: 32px; height: 32px; border-radius: 10px; border: 2px solid transparent; }
+.color-cell[aria-pressed="true"] { border-color: #fff; outline: 2px solid var(--ink); }
+.tx { align-items: center; }
 .fab-pair { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: flex-end; margin-bottom: 2px; }
 .fab-mini {
   min-height: 28px;

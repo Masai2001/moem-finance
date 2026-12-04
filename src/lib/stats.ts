@@ -1,3 +1,4 @@
+import { defaultAvatar } from './glyphs.ts'
 import { addDays, eachDate, endOfMonth, formatDayShort, formatMonthShort, monthKey, startOfMonth, startOfWeek } from './dates.ts'
 import { t } from './i18n.ts'
 import { resolvePeriod, sixMonthKeys, type ResolvedPeriod } from './period.ts'
@@ -25,6 +26,7 @@ export interface CatRow {
   name: string
   cents: number
   color: string
+  icon?: string
 }
 
 export interface UnitRow {
@@ -92,12 +94,16 @@ function pick(txs: Transaction[], start: string, end: string, side: Side | 'toda
 function categoriesOf(txs: Transaction[], categories: Category[], type: TxType): CatRow[] {
   return categories
     .filter((category) => category.type === type)
-    .map((category) => ({
+    .map((category) => {
+      const avatar = defaultAvatar(category.id)
+      return {
       id: category.id,
       name: category.name,
       cents: txs.filter((tx) => tx.type === type && tx.categoryId === category.id).reduce((sum, tx) => sum + tx.amountCents, 0),
-      color: BAR_COLORS[category.sort % BAR_COLORS.length],
-    }))
+      color: category.color || avatar.color,
+      icon: category.icon || avatar.icon,
+      }
+    })
     .filter((row) => row.cents > 0)
     .sort((a, b) => b.cents - a.cents)
 }

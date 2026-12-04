@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { useFinance } from '../finance.tsx'
 import { formatDayShort, weekdayName } from '../lib/dates.ts'
+import { Avatar } from '../avatar.tsx'
+import { resolveAvatar } from '../lib/avatar.ts'
 import { accountLabel, categoryLabel, displayText, sideLabel, t, typeLabel } from '../lib/i18n.ts'
 import { formatMoney } from '../lib/money.ts'
 import { resolvePeriod } from '../lib/period.ts'
@@ -115,12 +117,16 @@ export function HomePage() {
             </div>
             {group.items.map((tx) => {
               const unit = finance.unitOf(tx.unitId)
+              const look = resolveAvatar(tx, finance.categories, finance.sources, finance.fixedExpenses)
               return (
                 <button key={tx.id} className="tx" type="button" data-testid="tx-row" onClick={() => go(`/m/${tx.id}`)}>
-                  <span className="tx-main">
+                  <span className="tx-main" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Avatar icon={look.icon} color={look.color} label={finance.categoryName(tx.categoryId)} size={40} />
+                    <span>
                     <span className="tx-merchant">{displayText(tx.merchant, tx.labelKey, tx.demo === 1) || t('home.unnamed')}</span>
                     <span className="tx-meta">{finance.categoryName(tx.categoryId)} · {tx.side === 'negocio' ? (unit ? finance.unitTitle(unit) : sideLabel('negocio')) : sideLabel('personal')}{tx.account ? ` · ${accountLabel(tx.account)}` : ''}</span>
                     {tx.photoCount === 0 ? <span className="missing">{t('home.noProof')}</span> : <span className="tx-meta">{tx.photoCount === 1 ? t('home.onePhoto') : t('home.photos', { count: tx.photoCount })}</span>}
+                    </span>
                   </span>
                   <span className={tx.type === 'ingreso' ? 'money income' : 'money expense'}>
                     {tx.type === 'ingreso' ? '+' : ''}{formatMoney(tx.amountCents)}

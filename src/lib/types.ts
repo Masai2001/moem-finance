@@ -25,6 +25,8 @@ export interface Category {
   scope: CategoryScope
   archived: 0 | 1
   sort: number
+  icon?: string
+  color?: string
 }
 
 export interface Rule {
@@ -52,6 +54,8 @@ export interface Transaction {
   demo: 0 | 1
   sourceId?: string | null
   fixedId?: string | null
+  icon?: string | null
+  color?: string | null
   labelKey?: string
   notesKey?: string
   createdAt: number
@@ -81,6 +85,8 @@ export interface IncomeSource {
   archived: 0 | 1
   sort: number
   createdAt: number
+  icon?: string
+  color?: string
 }
 
 export interface FixedExpense {
@@ -97,6 +103,8 @@ export interface FixedExpense {
   archived: 0 | 1
   sort: number
   createdAt: number
+  icon?: string
+  color?: string
 }
 
 export interface Account {
@@ -129,6 +137,8 @@ export interface TxInput {
   notes: string
   sourceId?: string | null
   fixedId?: string | null
+  icon?: string | null
+  color?: string | null
 }
 
 export interface PeriodState {

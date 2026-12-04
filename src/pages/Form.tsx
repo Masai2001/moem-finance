@@ -5,6 +5,7 @@ import { todayISO, formatDay } from '../lib/dates.ts'
 import { compressImage } from '../lib/images.ts'
 import { formatAmountInput, parseAmountToCents } from '../lib/money.ts'
 import { readReceipt } from '../lib/ocr.ts'
+import { AvatarPicker } from '../avatar.tsx'
 import { accountLabel, categoryLabel, t } from '../lib/i18n.ts'
 import { categoryFits, defaultCategoryId, planLearning, suggest } from '../lib/suggest.ts'
 import { db } from '../lib/db.ts'
@@ -35,6 +36,9 @@ export function FormPage({ id }: { id?: string }) {
   const [date, setDate] = useState(existing?.date ?? todayISO())
   const [account, setAccount] = useState(existing?.account ?? finance.lastAccount)
   const [notes, setNotes] = useState(existing?.notes ?? '')
+  const [ownMark, setOwnMark] = useState(Boolean(existing?.icon || existing?.color))
+  const [markIcon, setMarkIcon] = useState(existing?.icon || 'spark')
+  const [markColor, setMarkColor] = useState(existing?.color || '#2EB84B')
   const [photos, setPhotos] = useState<DraftPhoto[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [ocrNote, setOcrNote] = useState('')
@@ -153,7 +157,7 @@ export function FormPage({ id }: { id?: string }) {
     }
     setBusy(true)
     setError('')
-    const input = { type, amountCents, merchant, categoryId, side, unitId: side === 'personal' ? null : unitId, date, account, notes }
+    const input = { type, amountCents, merchant, categoryId, side, unitId: side === 'personal' ? null : unitId, date, account, notes, icon: ownMark ? markIcon : null, color: ownMark ? markColor : null }
     finance.setSide(side)
     const fresh = photos.filter((photo) => !photo.existing).map((photo) => photo.blob)
     try {
@@ -298,6 +302,8 @@ export function FormPage({ id }: { id?: string }) {
         ))}
       </div>
 
+      <label className="check"><input type="checkbox" checked={ownMark} onChange={(event) => setOwnMark(event.target.checked)} /> {t('avatar.own')}</label>
+      {ownMark ? <AvatarPicker icon={markIcon} color={markColor} onChange={(next) => { setMarkIcon(next.icon); setMarkColor(next.color) }} /> : <p className="muted">{t('avatar.inherit')}</p>}
       <Block label={t('form.notes')}>
         <textarea className="field" data-testid="notes-input" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t('form.notesPh')} />
       </Block>

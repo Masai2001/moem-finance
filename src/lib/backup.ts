@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { db } from './db.ts'
 import { todayISO } from './dates.ts'
+import { defaultAvatar } from './glyphs.ts'
 import { migrateRecord } from './migrate.ts'
 import type { Account, Budget, Category, ChangeLogEntry, FixedExpense, IncomeSource, Rule, Setting, Side, Transaction, Unit } from './types.ts'
 
@@ -75,12 +76,18 @@ export async function importBackup(file: Blob): Promise<{ transactions: number; 
   const parsed = JSON.parse(await jsonFile.async('string')) as Partial<BackupData>
   if ((parsed.app !== 'moem-finance' && parsed.app !== 'caja') || parsed.version !== 1) throw new Error('backup-version')
   const units = asArray<Unit>(parsed.units)
-  const categories = asArray<Category>(parsed.categories)
+  const categories = asArray<Category>(parsed.categories).map((category) => {
+    const avatar = defaultAvatar(category.id)
+    return { ...category, icon: category.icon || avatar.icon, color: category.color || avatar.color }
+  })
   const rules = asArray<Rule>(parsed.rules)
   const budgets = asArray<Budget>(parsed.budgets)
   const accounts = asArray<Account>(parsed.accounts)
-  const sources = Array.isArray(parsed.sources) ? parsed.sources : []
-  const fixedExpenses = Array.isArray(parsed.fixedExpenses) ? parsed.fixedExpenses : []
+  const sources = (Array.isArray(parsed.sources) ? parsed.sources : []).map((source) => ({ ...source, icon: source.icon || 'dollar', color: source.color || '#2EB84B' }))
+  const fixedExpenses = (Array.isArray(parsed.fixedExpenses) ? parsed.fixedExpenses : []).map((item) => {
+    const avatar = defaultAvatar(item.categoryId)
+    return { ...item, icon: item.icon || avatar.icon, color: item.color || avatar.color }
+  })
   const transactions = asArray<Transaction>(parsed.transactions)
   const settings = asArray<Setting>(parsed.settings)
   const changes = asArray<ChangeLogEntry>(parsed.changes ?? [])

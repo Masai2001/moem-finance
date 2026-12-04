@@ -6,6 +6,7 @@ import { formatAmountInput, parseAmountToCents } from '../lib/money.ts'
 import type { IncomeSource, PayFrequency, Side } from '../lib/types.ts'
 import { go } from '../router.ts'
 import { BrandLockup } from '../brand.tsx'
+import { Avatar, AvatarPicker } from '../avatar.tsx'
 
 const FREQUENCIES: PayFrequency[] = ['semanal', 'quincenal', 'mensual', 'anual']
 
@@ -22,6 +23,8 @@ export function SourcesPage() {
   const [amount, setAmount] = useState('')
   const [frequency, setFrequency] = useState<PayFrequency | ''>('')
   const [side, setSide] = useState<Side>(finance.side)
+  const [icon, setIcon] = useState('dollar')
+  const [color, setColor] = useState('#2EB84B')
   const active = finance.sources.filter((source) => source.archived === 0)
 
   async function add() {
@@ -44,6 +47,8 @@ export function SourcesPage() {
       archived: 0,
       sort: finance.sources.length,
       createdAt: Date.now(),
+      icon,
+      color,
     }
     await saveSource(source)
     setName('')
@@ -63,13 +68,15 @@ export function SourcesPage() {
       <p className="muted">{t('source.intro')}</p>
       {active.length === 0 ? <p className="muted">{t('source.empty')}</p> : active.map((source) => (
         <div className="card" key={source.id}>
-          <strong>{source.name}</strong>
+          <div className="row-between"><Avatar icon={source.icon || 'dollar'} color={source.color || '#2EB84B'} label={source.name} /><strong>{source.name}</strong></div>
+          <AvatarPicker icon={source.icon || 'dollar'} color={source.color || '#2EB84B'} onChange={(next) => void saveSource({ ...source, ...next })} />
           <p className="muted">{source.side === 'negocio' ? t('side.business') : t('side.personal')}{source.amountCents ? ` · ${formatAmountInput(source.amountCents)}` : ''}{source.frequency ? ` · ${frequencyLabel(source.frequency)}` : ''}</p>
           <button className="btn" type="button" onClick={() => void saveSource({ ...source, archived: 1 }).then(() => finance.notify(t('source.removed')))}>{t('rules.delete')}</button>
         </div>
       ))}
       <h2>{t('source.add')}</h2>
       <div className="card">
+        <AvatarPicker icon={icon} color={color} onChange={(next) => { setIcon(next.icon); setColor(next.color) }} />
         <input className="field" value={name} placeholder={t('source.name')} onChange={(event) => setName(event.target.value)} />
         <input className="field" inputMode="decimal" value={amount} placeholder={t('source.usual')} onChange={(event) => setAmount(event.target.value)} />
         <div className="split">

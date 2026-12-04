@@ -12,7 +12,7 @@ export function transactionsToCsv(txs: Transaction[], categories: Category[], un
   const unitName = new Map(units.map((unit) => [unit.id, unitLabel(unit, 'name')]))
   const sourceName = new Map(sources.map((source) => [source.id, source.name]))
   const fixedName = new Map(fixed.map((item) => [item.id, item.name]))
-  const header = [t('csv.date'), t('csv.type'), t('csv.side'), t('csv.amount'), t('csv.merchant'), t('csv.category'), t('csv.unit'), t('csv.account'), t('csv.notes'), t('csv.proofs'), t('csv.source'), t('csv.fixed')]
+  const header = [t('csv.date'), t('csv.type'), t('csv.side'), t('csv.amount'), t('csv.merchant'), t('csv.category'), t('csv.unit'), t('csv.account'), t('csv.notes'), t('csv.proofs'), t('csv.source'), t('csv.fixed'), t('csv.icon'), t('csv.color')]
   const lines = txs
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
@@ -29,6 +29,8 @@ export function transactionsToCsv(txs: Transaction[], categories: Category[], un
       String(tx.photoCount),
       tx.sourceId ? (sourceName.get(tx.sourceId) ?? '') : '',
       tx.fixedId ? (fixedName.get(tx.fixedId) ?? '') : '',
+      tx.icon ?? '',
+      tx.color ?? '',
     ].map(cell).join(','))
   return `\uFEFF${header.join(',')}\n${lines.join('\n')}\n`
 }

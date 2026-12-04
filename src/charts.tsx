@@ -1,3 +1,4 @@
+import { Avatar } from './avatar.tsx'
 import { categoryLabel, t } from './lib/i18n.ts'
 import { formatMoney } from './lib/money.ts'
 import type { CatRow, TrendPoint } from './lib/stats.ts'
@@ -10,7 +11,7 @@ export function CategoryBars({ rows, empty }: { rows: CatRow[]; empty: string })
       {rows.map((row) => (
         <li key={row.id}>
           <div className="row-between">
-            <span>{categoryLabel(row.id, row.name)}</span>
+            <span className="chip" style={{ paddingLeft: 4 }}>{row.icon ? <Avatar icon={row.icon} color={row.color} label={categoryLabel(row.id, row.name)} size={22} /> : null}{categoryLabel(row.id, row.name)}</span>
             <span className="money">{formatMoney(row.cents)}</span>
           </div>
           <div className="track" aria-hidden="true">

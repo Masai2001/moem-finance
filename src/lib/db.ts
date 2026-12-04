@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { defaultAvatar } from './glyphs.ts'
 import { phraseKey } from './i18n.ts'
 import { migrateRecord } from './migrate.ts'
 import { RETIRED_CATEGORY_IDS, SEED_ACCOUNTS, SEED_CATEGORIES, SEED_RULES, SEED_UNITS } from './seed.ts'
@@ -77,6 +78,34 @@ export class FinanceDB extends Dexie {
       changes: '++seq, at, entity',
       sources: 'id, sort, archived',
       fixedExpenses: 'id, sort, archived, side',
+    })
+    this.version(4).stores({
+      transactions: 'id, date, unitId, categoryId, type, demo, side, sourceId, fixedId',
+      photos: 'id, txId',
+      units: 'id, sort',
+      categories: 'id, type, sort',
+      rules: 'id, source, categoryId',
+      budgets: 'id, month, categoryId',
+      accounts: 'name',
+      settings: 'key',
+      changes: '++seq, at, entity',
+      sources: 'id, sort, archived',
+      fixedExpenses: 'id, sort, archived, side',
+    }).upgrade(async (trans) => {
+      await trans.table('categories').toCollection().modify((row: Category) => {
+        const avatar = defaultAvatar(row.id)
+        if (!row.icon) row.icon = avatar.icon
+        if (!row.color) row.color = avatar.color
+      })
+      await trans.table('sources').toCollection().modify((row: IncomeSource) => {
+        if (!row.icon) row.icon = 'dollar'
+        if (!row.color) row.color = '#2EB84B'
+      })
+      await trans.table('fixedExpenses').toCollection().modify((row: FixedExpense) => {
+        const avatar = defaultAvatar(row.categoryId)
+        if (!row.icon) row.icon = avatar.icon
+        if (!row.color) row.color = avatar.color
+      })
     })
   }
 }

@@ -3,6 +3,8 @@ import { TrendChart } from '../charts.tsx'
 import { useFinance } from '../finance.tsx'
 import { changeRatio, groupedCents, monthlyCashFlow, projectMonth, sumFlow } from '../lib/cashflow.ts'
 import { formatMonthShort, monthKey } from '../lib/dates.ts'
+import { Avatar } from '../avatar.tsx'
+import { categoryAvatar } from '../lib/avatar.ts'
 import { categoryLabel, t } from '../lib/i18n.ts'
 import { formatMoney } from '../lib/money.ts'
 import { dueDatesInMonth, linkPayments } from '../lib/recurrence.ts'
@@ -54,11 +56,11 @@ export function FlowSection({ periodStart, periodEnd, prevStart, prevEnd, mode, 
       <p className="muted">{t('flow.cumulative')}: {formatMoney(series.at(-1)?.cumulative ?? 0)}</p>
       <h2>{t('flow.bySource')}</h2>
       {incomeRows.length === 0 ? <p className="muted">{t('analysis.noIncome')}</p> : incomeRows.map((row) => (
-        <div className="row-between" key={row.key}><span>{row.key === 'none' ? t('flow.noSource') : sourceName(row.key)}</span><span className="money">{formatMoney(row.cents)}</span></div>
+        <div className="row-between" key={row.key}><span className="chip" style={{ paddingLeft: 4 }}>{(() => { const source = finance.sources.find((item) => item.id === row.key); const look = source ? { icon: source.icon || 'dollar', color: source.color || '#2EB84B' } : { icon: 'spark', color: '#455A64' }; return <Avatar icon={look.icon} color={look.color} label={row.key === 'none' ? t('flow.noSource') : sourceName(row.key)} size={22} /> })()}{row.key === 'none' ? t('flow.noSource') : sourceName(row.key)}</span><span className="money">{formatMoney(row.cents)}</span></div>
       ))}
       <h2>{t('flow.byCategory')}</h2>
       {expenseRows.length === 0 ? <p className="muted">{t('analysis.noExpenses')}</p> : expenseRows.map((row) => (
-        <div className="row-between" key={row.key}><span>{categoryLabel(row.key, finance.categoryName(row.key))}</span><span className="money">{formatMoney(row.cents)}</span></div>
+        <div className="row-between" key={row.key}><span className="chip" style={{ paddingLeft: 4 }}><Avatar {...categoryAvatar(finance.categories.find((category) => category.id === row.key), row.key)} label={categoryLabel(row.key, finance.categoryName(row.key))} size={22} />{categoryLabel(row.key, finance.categoryName(row.key))}</span><span className="money">{formatMoney(row.cents)}</span></div>
       ))}
       <h2>{t('flow.fixedVs')}</h2>
       <p>{t('flow.fixed')} {formatMoney(current.fixedExpense)} · {t('flow.variable')} {formatMoney(current.variableExpense)}</p>

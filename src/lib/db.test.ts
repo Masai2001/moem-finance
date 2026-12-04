@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildBackup, importBackup } from './backup.ts'
-import { createTransaction, db, ensureSeed } from './db.ts'
+import { createTransaction, db, ensureSeed, saveSource } from './db.ts'
 
 describe('respaldo', () => {
   beforeEach(async () => {
@@ -136,5 +136,48 @@ describe('respaldo', () => {
     expect(await db.photos.count()).toBe(1)
     expect(await db.sources.count()).toBe(0)
     expect(await db.fixedExpenses.count()).toBe(0)
+  })
+
+  it('asigna dibujo y color en la versión 4 sin tocar el movimiento', async () => {
+    await db.delete()
+    const legacy = new Dexie('moem-finance')
+    legacy.version(3).stores({
+      transactions: 'id, date, unitId, categoryId, type, demo, side, sourceId, fixedId',
+      photos: 'id, txId',
+      units: 'id, sort',
+      categories: 'id, type, sort',
+      rules: 'id, source, categoryId',
+      budgets: 'id, month, categoryId',
+      accounts: 'name',
+      settings: 'key',
+      changes: '++seq, at, entity',
+      sources: 'id, sort, archived',
+      fixedExpenses: 'id, sort, archived, side',
+    })
+    await legacy.open()
+    await legacy.table('categories').add({ id: 'comida', name: 'Comida', type: 'gasto', scope: 'personal', archived: 0, sort: 0 })
+    await legacy.table('sources').add({ id: 'rodie', name: 'Rodie', amountCents: null, frequency: null, side: 'personal', archived: 0, sort: 0, createdAt: 1 })
+    await legacy.table('fixedExpenses').add({ id: 'renta', name: 'Renta', amountCents: 100, categoryId: 'vivienda', side: 'personal', unitId: null, frequency: 'mensual', dueDay: 1, dueMonth: null, anchor: null, archived: 0, sort: 0, createdAt: 1 })
+    await legacy.table('transactions').add({ id: 'keep', type: 'gasto', amountCents: 100, merchant: 'Publix', categoryId: 'comida', side: 'personal', unitId: null, date: '2026-11-01', account: '', notes: 'vive', photoCount: 0, demo: 0, createdAt: 1, updatedAt: 1 })
+    legacy.close()
+    await db.open()
+    expect((await db.categories.get('comida'))?.icon).toBe('food')
+    expect((await db.categories.get('comida'))?.color).toBe('#E85D4C')
+    expect((await db.sources.get('rodie'))?.icon).toBe('dollar')
+    expect((await db.sources.get('rodie'))?.color).toBe('#2EB84B')
+    expect((await db.fixedExpenses.get('renta'))?.icon).toBe('home')
+    expect((await db.transactions.get('keep'))?.notes).toBe('vive')
+    expect((await db.transactions.get('keep'))?.icon ?? null).toBeNull()
+  })
+
+  it('incluye icono y color en el respaldo y rellena los viejos', async () => {
+    await ensureSeed()
+    await saveSource({ id: 'rodie', name: 'Rodie', amountCents: 100, frequency: 'mensual', side: 'personal', archived: 0, sort: 0, createdAt: 1, icon: 'briefcase', color: '#1D4E89' })
+    const backup = await buildBackup()
+    await db.sources.clear()
+    await db.categories.clear()
+    await importBackup(backup.blob)
+    expect((await db.sources.get('rodie'))?.color).toBe('#1D4E89')
+    expect((await db.categories.get('supermercado'))?.icon).toBe('cart')
   })
 })

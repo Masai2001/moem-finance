@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useFinance } from '../finance.tsx'
 import { todayISO } from '../lib/dates.ts'
+import { Avatar } from '../avatar.tsx'
+import { categoryAvatar } from '../lib/avatar.ts'
 import { categoryLabel, t } from '../lib/i18n.ts'
 import { parseAmountToCents } from '../lib/money.ts'
 import { defaultCategoryId } from '../lib/suggest.ts'
@@ -88,20 +90,20 @@ export function QuickPage({ type }: { type: TxType }) {
         <div className="wrap-row" aria-label={t('source.title')}>
           <button type="button" className={cx('chip', sourceId === '' && 'on')} onClick={() => setSourceId('')}>{t('quick.noSource')}</button>
           {sources.map((source) => (
-            <button key={source.id} type="button" className={cx('chip', sourceId === source.id && 'on')} onClick={() => chooseSource(source.id)}>{source.name}</button>
+            <button key={source.id} type="button" className={cx('chip', sourceId === source.id && 'on')} onClick={() => chooseSource(source.id)}><Avatar icon={source.icon || 'dollar'} color={source.color || '#2EB84B'} label={source.name} size={22} />{source.name}</button>
           ))}
         </div>
       ) : (
         <div className="wrap-row" aria-label={t('fixed.title')}>
           <button type="button" className={cx('chip', fixedId === '' && 'on')} onClick={() => setFixedId('')}>{t('quick.noFixed')}</button>
           {fixed.map((item) => (
-            <button key={item.id} type="button" className={cx('chip', fixedId === item.id && 'on')} onClick={() => chooseFixed(item.id)}>{item.name}</button>
+            <button key={item.id} type="button" className={cx('chip', fixedId === item.id && 'on')} onClick={() => chooseFixed(item.id)}><Avatar icon={item.icon || categoryAvatar(finance.categories.find((category) => category.id === item.categoryId), item.categoryId).icon} color={item.color || categoryAvatar(finance.categories.find((category) => category.id === item.categoryId), item.categoryId).color} label={item.name} size={22} />{item.name}</button>
           ))}
         </div>
       )}
       <div className="wrap-row">
         {categories.map((category) => (
-          <button key={category.id} type="button" className={cx('chip', categoryId === category.id && 'on')} onClick={() => setCategoryId(category.id)}>{categoryLabel(category.id, category.name)}</button>
+          <button key={category.id} type="button" className={cx('chip', categoryId === category.id && 'on')} onClick={() => setCategoryId(category.id)}><Avatar icon={categoryAvatar(category).icon} color={categoryAvatar(category).color} label={categoryLabel(category.id, category.name)} size={22} />{categoryLabel(category.id, category.name)}</button>
         ))}
       </div>
       <label className="field-block">{t('quick.today')}

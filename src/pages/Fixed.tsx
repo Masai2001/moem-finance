@@ -8,6 +8,8 @@ import { dueDatesInMonth, linkPayments } from '../lib/recurrence.ts'
 import type { FixedExpense, PayFrequency, Side } from '../lib/types.ts'
 import { go } from '../router.ts'
 import { BrandLockup } from '../brand.tsx'
+import { Avatar, AvatarPicker } from '../avatar.tsx'
+import { categoryAvatar } from '../lib/avatar.ts'
 
 const FREQUENCIES: PayFrequency[] = ['semanal', 'quincenal', 'mensual', 'anual']
 
@@ -27,6 +29,9 @@ export function FixedPage() {
   const [side, setSide] = useState<Side>(finance.side)
   const [frequency, setFrequency] = useState<PayFrequency>('mensual')
   const [dueDay, setDueDay] = useState('1')
+  const initialLook = categoryAvatar(undefined, 'vivienda')
+  const [icon, setIcon] = useState(initialLook.icon)
+  const [color, setColor] = useState(initialLook.color)
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const active = finance.fixedExpenses.filter((item) => item.archived === 0)
   const rows = useMemo(() => active.flatMap((item) => {
@@ -56,6 +61,8 @@ export function FixedPage() {
       archived: 0,
       sort: finance.fixedExpenses.length,
       createdAt: Date.now(),
+      icon,
+      color,
     }
     await saveFixedExpense(item)
     setName('')
@@ -99,7 +106,7 @@ export function FixedPage() {
       {rows.length === 0 ? <p className="muted">{t('fixed.empty')}</p> : rows.map((row) => (
         <div className="card" key={`${row.item.id}:${row.due}`}>
           <div className="row-between">
-            <strong>{row.item.name}</strong>
+            <span className="chip" style={{ paddingLeft: 4 }}><Avatar icon={row.item.icon || categoryAvatar(finance.categories.find((category) => category.id === row.item.categoryId), row.item.categoryId).icon} color={row.item.color || categoryAvatar(finance.categories.find((category) => category.id === row.item.categoryId), row.item.categoryId).color} label={row.item.name} size={28} />{row.item.name}</span>
             <span className={row.txId ? 'money income' : 'money expense'}>{row.txId ? t('fixed.paid') : t('fixed.pending')}</span>
           </div>
           <p className="muted">{row.due} · {sideLabel(row.item.side)} · {finance.categoryName(row.item.categoryId)}</p>
@@ -117,7 +124,8 @@ export function FixedPage() {
       <div className="card">
         <input className="field" value={name} placeholder={t('source.name')} onChange={(event) => setName(event.target.value)} />
         <input className="field" inputMode="decimal" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.target.value)} />
-        <select className="field" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+        <AvatarPicker icon={icon} color={color} onChange={(next) => { setIcon(next.icon); setColor(next.color) }} />
+        <select className="field" value={categoryId} onChange={(event) => { const next = event.target.value; setCategoryId(next); const look = categoryAvatar(finance.categories.find((category) => category.id === next), next); setIcon(look.icon); setColor(look.color) }}>
           {finance.categories.filter((category) => category.archived === 0 && category.type === 'gasto').map((category) => (
             <option key={category.id} value={category.id}>{categoryLabel(category.id, category.name)}</option>
           ))}
