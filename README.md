@@ -1,8 +1,8 @@
 # MOEM Finance
 
-Registro de gastos e ingresos para Masai Estanga. La interfaz está en español. Cada movimiento puede llevar la foto del recibo, ticket o captura (Zelle, banco). Los datos viven en el teléfono: no hay cuenta ni servidor.
+Registro de gastos e ingresos para Masai Estanga. La app se llama **MOEM Finance**. La interfaz está en inglés o en español: la primera vez pregunta, toma el idioma del teléfono y, si no es ninguno de los dos, usa español. Se cambia en Ajustes. Cada movimiento puede llevar la foto del recibo, ticket o captura (Zelle, banco). Los datos viven en el teléfono: no hay cuenta ni servidor.
 
-Arriba hay un interruptor grande **Personal** (azul) o **Negocio** (verde). Cada movimiento es de un solo lado. En Negocio también eliges la unidad: **Handyman (Moem Fix Pro / Angi)** o **TikTok Agency**. Se pueden renombrar o agregar otras. El lado elegido se recuerda. En Análisis, **Comparar** pone los dos lados juntos. Moneda USD. Fechas en `America/New_York`, por ejemplo `28 nov 2026`.
+Arriba hay un interruptor grande **Personal** (azul) o **Business / Negocio** (verde). Cada movimiento es de un solo lado. En el lado de negocio también eliges la unidad: **Handyman (Moem Fix Pro / Angi)** o **TikTok Agency**. Se pueden renombrar o agregar otras. El lado elegido se recuerda. En Análisis, **Comparar** pone los dos lados juntos. Moneda USD. Fechas en `America/New_York`, por ejemplo `28 nov 2026` o `Nov 28, 2026`.
 
 El sitio público va en [https://masai2001.github.io/moem-finance/](https://masai2001.github.io/moem-finance/). Por eso Vite usa `base: '/moem-finance/'`. El manifiesto, el service worker y los iconos salen bajo esa ruta.
 

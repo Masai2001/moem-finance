@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useFinance } from '../finance.tsx'
+import { categoryLabel, sideLabel, t } from '../lib/i18n.ts'
 import { saveBudget } from '../lib/db.ts'
 import { addMonthsKey, formatMonth, monthKey, todayISO } from '../lib/dates.ts'
 import { formatAmountInput, formatMoney, parseAmountToCents } from '../lib/money.ts'
@@ -16,18 +17,18 @@ export function BudgetsPage() {
     <div className="page">
       <header className="topbar">
         <div>
-          <p className="eyebrow">Tope de gasto</p>
-          <h1>Presupuesto</h1>
+          <p className="eyebrow">MOEM Finance</p>
+          <h1>{t('budgets.title')}</h1>
         </div>
       </header>
       <div className="period-nav">
-        <button className="icon-btn" type="button" aria-label="Mes anterior" onClick={() => setMonth((current) => addMonthsKey(current, -1))}><ChevronLeft /></button>
+        <button className="icon-btn" type="button" aria-label={t('budgets.prev')} onClick={() => setMonth((current) => addMonthsKey(current, -1))}><ChevronLeft /></button>
         <strong>{formatMonth(month)}</strong>
-        <button className="icon-btn" type="button" aria-label="Mes siguiente" onClick={() => setMonth((current) => addMonthsKey(current, 1))}><ChevronRight /></button>
+        <button className="icon-btn" type="button" aria-label={t('budgets.next')} onClick={() => setMonth((current) => addMonthsKey(current, 1))}><ChevronRight /></button>
       </div>
-      <p className="muted">Opcional. El tope es por categoría, en dólares.</p>
-      <Section title="Personal" categories={personal} month={month} finance={finance} />
-      <Section title="Negocio" categories={business} month={month} finance={finance} />
+      <p className="muted">{t('budgets.hint')}</p>
+      <Section title={sideLabel('personal')} categories={personal} month={month} finance={finance} />
+      <Section title={sideLabel('negocio')} categories={business} month={month} finance={finance} />
     </div>
   )
 }
@@ -66,7 +67,7 @@ function BudgetRow({ category, month, spent, budget, onError }: { category: Cate
     }
     const cents = parseAmountToCents(value)
     if (cents == null) {
-      onError('Ese tope no es un monto válido.')
+      onError(t('budgets.invalid'))
       return
     }
     await saveBudget({ id, categoryId: category.id, month, amountCents: cents }, id)
@@ -74,14 +75,14 @@ function BudgetRow({ category, month, spent, budget, onError }: { category: Cate
   return (
     <div className="card">
       <div className="row-between">
-        <strong>{category.name}</strong>
+        <strong>{categoryLabel(category.id, category.name)}</strong>
         <span className="money">{formatMoney(spent)}</span>
       </div>
       <div className="track" aria-hidden="true">
         <div className="fill" style={{ width: `${width}%`, background: over ? '#9d3b28' : '#0e6b4f' }} />
       </div>
-      <p className="muted">{cap > 0 ? (over ? `Te pasaste por ${formatMoney(spent - cap)}` : `Quedan ${formatMoney(cap - spent)}`) : 'Sin tope'}</p>
-      <label className="field-block">Tope del mes
+      <p className="muted">{cap > 0 ? (over ? t('budgets.over', { money: formatMoney(spent - cap) }) : t('budgets.left', { money: formatMoney(cap - spent) })) : t('budgets.none')}</p>
+      <label className="field-block">{t('budgets.cap')}
         <input className="field" inputMode="decimal" value={value} placeholder="0.00" onChange={(event) => setValue(event.target.value)} onBlur={() => void save()} />
       </label>
     </div>

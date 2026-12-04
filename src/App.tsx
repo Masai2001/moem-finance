@@ -1,6 +1,8 @@
 import { ChartColumn, Ellipsis, House, PiggyBank, Plus } from 'lucide-react'
 import { Component, type ReactNode } from 'react'
 import { FinanceProvider, useFinance } from './finance.tsx'
+import { LanguageProvider, useI18n } from './i18n.tsx'
+import { t } from './lib/i18n.ts'
 import { AnalysisPage } from './pages/Analysis.tsx'
 import { BackupPage } from './pages/Backup.tsx'
 import { BudgetsPage } from './pages/Budgets.tsx'
@@ -24,9 +26,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
       return (
         <div className="splash">
           <div>
-            <h1>Algo falló</h1>
-            <p className="muted">Recarga MOEM Finance. Tus datos siguen en este teléfono.</p>
-            <button className="btn primary" type="button" onClick={() => location.reload()}>Recargar</button>
+            <h1>{t('app.failed')}</h1>
+            <p className="muted">{t('app.failedBody')}</p>
+            <button className="btn primary" type="button" onClick={() => location.reload()}>{t('app.reload')}</button>
           </div>
         </div>
       )
@@ -49,21 +51,38 @@ function Screen({ route }: { route: Route }) {
   return <HomePage />
 }
 
+function LanguageGate() {
+  const { needsChoice, setLang, lang } = useI18n()
+  if (!needsChoice) return null
+  return (
+    <div className="lang-gate" data-testid="lang-gate">
+      <p className="eyebrow">MOEM Finance</p>
+      <h1>{t('lang.choose')}</h1>
+      <p className="muted">{t('lang.hint')}</p>
+      <div className="seg" role="group" aria-label={t('lang.label')}>
+        <button type="button" data-testid="lang-en" className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>English</button>
+        <button type="button" data-testid="lang-es" className={lang === 'es' ? 'on' : ''} onClick={() => setLang('es')}>Español</button>
+      </div>
+    </div>
+  )
+}
+
 function Shell() {
   const route = useRoute()
   const { toast } = useFinance()
   const showNav = route.name === 'home' || route.name === 'analysis' || route.name === 'budgets' || route.name === 'settings'
   return (
     <div className="app-frame">
+      <LanguageGate />
       <Screen route={route} />
       {toast ? <div className="toast" role="status">{toast}</div> : null}
       {showNav ? (
-        <nav className="bottom-nav no-print" aria-label="Principal">
-          <a className={cx('nav-link', route.name === 'home' && 'on')} href="#/" data-testid="nav-home"><House size={22} />Inicio</a>
-          <a className={cx('nav-link', route.name === 'analysis' && 'on')} href="#/analisis" data-testid="nav-analysis"><ChartColumn size={22} />Análisis</a>
-          <a className="fab" href="#/nuevo" data-testid="fab-add" aria-label="Registrar movimiento"><Plus size={30} /></a>
-          <a className={cx('nav-link', route.name === 'budgets' && 'on')} href="#/presupuesto" data-testid="nav-budgets"><PiggyBank size={22} />Presupuesto</a>
-          <a className={cx('nav-link', route.name === 'settings' && 'on')} href="#/ajustes" data-testid="nav-settings"><Ellipsis size={22} />Más</a>
+        <nav className="bottom-nav no-print" aria-label={t('nav.main')}>
+          <a className={cx('nav-link', route.name === 'home' && 'on')} href="#/" data-testid="nav-home"><House size={22} />{t('nav.home')}</a>
+          <a className={cx('nav-link', route.name === 'analysis' && 'on')} href="#/analisis" data-testid="nav-analysis"><ChartColumn size={22} />{t('nav.analysis')}</a>
+          <a className="fab" href="#/nuevo" data-testid="fab-add" aria-label={t('nav.add')}><Plus size={30} /></a>
+          <a className={cx('nav-link', route.name === 'budgets' && 'on')} href="#/presupuesto" data-testid="nav-budgets"><PiggyBank size={22} />{t('nav.budgets')}</a>
+          <a className={cx('nav-link', route.name === 'settings' && 'on')} href="#/ajustes" data-testid="nav-settings"><Ellipsis size={22} />{t('nav.more')}</a>
         </nav>
       ) : null}
     </div>
@@ -72,10 +91,12 @@ function Shell() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <FinanceProvider>
-        <Shell />
-      </FinanceProvider>
-    </ErrorBoundary>
+    <LanguageProvider>
+      <ErrorBoundary>
+        <FinanceProvider>
+          <Shell />
+        </FinanceProvider>
+      </ErrorBoundary>
+    </LanguageProvider>
   )
 }

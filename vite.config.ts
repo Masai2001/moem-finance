@@ -26,8 +26,8 @@ export default defineConfig({
       manifest: {
         name: 'MOEM Finance',
         short_name: 'MOEM Finance',
-        description: 'Gastos e ingresos con comprobante. Personal y negocios de Masai.',
-        lang: 'es',
+        description: 'MOEM Finance. Personal and business income and expenses, with receipt photos.',
+        lang: 'en',
         dir: 'ltr',
         display: 'standalone',
         background_color: '#12382c',

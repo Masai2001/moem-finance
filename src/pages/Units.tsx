@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useFinance } from '../finance.tsx'
+import { sideLabel, t, unitLabel } from '../lib/i18n.ts'
 import { saveUnit } from '../lib/db.ts'
 import { UNIT_COLORS } from '../lib/seed.ts'
 import type { Unit } from '../lib/types.ts'
@@ -17,7 +18,7 @@ export function UnitsPage() {
     const full = name.trim()
     const short = (shortName.trim() || full.split(' ')[0] || '').slice(0, 24)
     if (full.length < 2 || short.length < 2) {
-      finance.notify('Escribe el nombre y uno corto.')
+      finance.notify(t('units.needName'))
       return
     }
     const unit: Unit = {
@@ -27,17 +28,18 @@ export function UnitsPage() {
       kind: 'negocio',
       color: UNIT_COLORS[finance.units.length % UNIT_COLORS.length],
       archived: 0,
+      named: 1,
       sort: finance.units.length,
     }
     await saveUnit(unit)
     setName('')
     setShortName('')
-    finance.notify('Unidad agregada')
+    finance.notify(t('units.added'))
   }
 
   async function archive(unit: Unit, value: 0 | 1) {
     if (value === 1 && active.length <= 1) {
-      finance.notify('Deja al menos una unidad activa.')
+      finance.notify(t('units.keepOne'))
       return
     }
     await saveUnit({ ...unit, archived: value })
@@ -46,22 +48,22 @@ export function UnitsPage() {
   return (
     <div className="page">
       <header className="topbar">
-        <button className="back" type="button" aria-label="Volver" onClick={() => go('/ajustes')}>←</button>
+        <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/ajustes')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">Negocios</p>
-          <h1>Unidades</h1>
+          <p className="eyebrow">MOEM Finance</p>
+          <h1>{t('units.title')}</h1>
         </div>
       </header>
-      <p className="muted">Unidades del lado Negocio: Handyman (Moem Fix Pro / Angi) y TikTok Agency. Puedes renombrar o agregar otra.</p>
+      <p className="muted">{t('units.intro')}</p>
       {businessUnits.map((unit) => (
         <UnitEditor key={unit.id} unit={unit} onArchive={(value) => void archive(unit, value)} />
       ))}
-      {archived.length > 0 ? <p className="muted">Las archivadas siguen en el historial.</p> : null}
-      <h2>Nueva unidad</h2>
+      {archived.length > 0 ? <p className="muted">{t('units.archivedHint')}</p> : null}
+      <h2>{t('units.new')}</h2>
       <div className="card">
-        <input className="field" value={name} placeholder="Nombre" onChange={(event) => setName(event.target.value)} />
-        <input className="field" value={shortName} placeholder="Nombre corto" onChange={(event) => setShortName(event.target.value)} />
-        <button className="btn primary block" type="button" onClick={() => void add()}>Agregar unidad de negocio</button>
+        <input className="field" value={name} placeholder={t('units.namePh')} onChange={(event) => setName(event.target.value)} />
+        <input className="field" value={shortName} placeholder={t('units.shortPh')} onChange={(event) => setShortName(event.target.value)} />
+        <button className="btn primary block" type="button" onClick={() => void add()}>{t('units.add')}</button>
       </div>
     </div>
   )
@@ -69,20 +71,27 @@ export function UnitsPage() {
 
 function UnitEditor({ unit, onArchive }: { unit: Unit; onArchive: (value: 0 | 1) => void }) {
   const finance = useFinance()
-  const [name, setName] = useState(unit.name)
-  const [shortName, setShortName] = useState(unit.shortName)
-  const dirty = name.trim() !== unit.name || shortName.trim() !== unit.shortName
+  const shownName = unitLabel(unit, 'name')
+  const shownShort = unitLabel(unit, 'shortName')
+  const [name, setName] = useState(shownName)
+  const [shortName, setShortName] = useState(shownShort)
+  const dirty = name.trim() !== shownName || shortName.trim() !== shownShort
   return (
     <div className="card">
       <div className="row-between">
-        <span className="chip"><i className="dot" style={{ background: unit.color }} />{unit.kind === 'negocio' ? 'Negocio' : 'Personal'}</span>
-        {unit.archived === 1 ? <span className="muted">Archivada</span> : null}
+        <span className="chip"><i className="dot" style={{ background: unit.color }} />{sideLabel(unit.kind === 'negocio' ? 'negocio' : 'personal')}</span>
+        {unit.archived === 1 ? <span className="muted">{t('units.archived')}</span> : null}
       </div>
-      <input className="field" value={name} onChange={(event) => setName(event.target.value)} aria-label="Nombre" />
-      <input className="field" value={shortName} onChange={(event) => setShortName(event.target.value)} aria-label="Nombre corto" />
+      <input className="field" value={name} onChange={(event) => setName(event.target.value)} aria-label={t('units.name')} />
+      <input className="field" value={shortName} onChange={(event) => setShortName(event.target.value)} aria-label={t('units.short')} />
       <div className="split">
-        <button className="btn" type="button" disabled={!dirty} onClick={() => { void saveUnit({ ...unit, name: name.trim(), shortName: shortName.trim() }).then(() => finance.notify('Nombre actualizado')) }}>Guardar</button>
-        <button className="btn" type="button" onClick={() => onArchive(unit.archived === 1 ? 0 : 1)}>{unit.archived === 1 ? 'Reactivar' : 'Archivar'}</button>
+        <button className="btn" type="button" disabled={!dirty} onClick={() => {
+          const nextName = name.trim()
+          const nextShort = shortName.trim()
+          const stillDefault = nextName === unitLabel({ ...unit, named: 0 }, 'name') && nextShort === unitLabel({ ...unit, named: 0 }, 'shortName')
+          void saveUnit({ ...unit, name: nextName, shortName: nextShort, named: stillDefault ? 0 : 1 }).then(() => finance.notify(t('units.updated')))
+        }}>{t('common.save')}</button>
+        <button className="btn" type="button" onClick={() => onArchive(unit.archived === 1 ? 0 : 1)}>{unit.archived === 1 ? t('units.reactivate') : t('units.archive')}</button>
       </div>
     </div>
   )

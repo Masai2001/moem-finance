@@ -7,6 +7,7 @@ import { createTransaction, db, ensureSeed } from './db.ts'
 describe('respaldo', () => {
   beforeEach(async () => {
     await db.delete()
+    await Dexie.delete('caja')
     await db.open()
   })
 
@@ -40,7 +41,7 @@ describe('respaldo', () => {
 
   it('migra datos viejos de unidad a lado sin perderlos', async () => {
     await db.delete()
-    const legacy = new Dexie('caja')
+    const legacy = new Dexie('moem-finance')
     legacy.version(1).stores({
       transactions: 'id, date, unitId, categoryId, type, demo',
       photos: 'id, txId',
@@ -77,5 +78,33 @@ describe('respaldo', () => {
     expect((await db.units.get('personal'))?.archived).toBe(1)
     expect(await db.categories.get('pago-cliente')).toBeTruthy()
     expect((await db.categories.get('gasolina'))?.name).toBe('Gasolina/Millaje')
+  })
+
+  it('copia la base vieja llamada caja sin perder movimientos', async () => {
+    await db.delete()
+    const legacy = new Dexie('caja')
+    legacy.version(1).stores({
+      transactions: 'id, date, unitId, categoryId, type, demo',
+      photos: 'id, txId',
+      units: 'id, sort',
+      categories: 'id, type, sort',
+      rules: 'id, source, categoryId',
+      budgets: 'id, month, categoryId',
+      accounts: 'name',
+      settings: 'key',
+      changes: '++seq, at, entity',
+    })
+    await legacy.open()
+    await legacy.table('transactions').add({
+      id: 'old1', type: 'gasto', amountCents: 500, merchant: 'Publix', categoryId: 'supermercado', unitId: 'personal', date: '2026-11-01', account: 'Varo', notes: 'sigue', photoCount: 0, demo: 0, createdAt: 1, updatedAt: 1,
+    })
+    await legacy.table('settings').put({ key: 'seeded', value: '1' })
+    legacy.close()
+    await db.open()
+    await ensureSeed()
+    const tx = await db.transactions.get('old1')
+    expect(tx?.side).toBe('personal')
+    expect(tx?.notes).toBe('sigue')
+    expect(await Dexie.exists('caja')).toBe(false)
   })
 })

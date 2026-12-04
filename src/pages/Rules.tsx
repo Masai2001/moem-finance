@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useFinance } from '../finance.tsx'
+import { categoryLabel, sideLabel, t, typeLabel } from '../lib/i18n.ts'
 import { deleteRule, restoreSystemRules, saveCategory, saveRule } from '../lib/db.ts'
 import type { CategoryScope, Rule, TxType } from '../lib/types.ts'
 import { go } from '../router.ts'
@@ -19,7 +20,7 @@ export function RulesPage() {
   async function save() {
     const pattern = draft.pattern.trim()
     if (pattern.length < 2) {
-      finance.notify('Escribe al menos 2 letras.')
+      finance.notify(t('rules.short'))
       return
     }
     const rule: Rule = {
@@ -34,82 +35,82 @@ export function RulesPage() {
     await saveRule(rule)
     setDraft(empty)
     setEditing(null)
-    finance.notify('Regla guardada')
+    finance.notify(t('rules.saved'))
   }
 
   return (
     <div className="page">
       <header className="topbar">
-        <button className="back" type="button" aria-label="Volver" onClick={() => go('/ajustes')}>←</button>
+        <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/ajustes')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">Automático</p>
-          <h1>Reglas</h1>
+          <p className="eyebrow">MOEM Finance</p>
+          <h1>{t('rules.title')}</h1>
         </div>
       </header>
-      <p className="muted">Si el comercio contiene el texto, MOEM Finance elige esa categoría. Si la corriges al guardar, la próxima vez manda lo que elegiste.</p>
+      <p className="muted">{t('rules.intro')}</p>
       <div className="card">
-        <label className="field-block">Texto
+        <label className="field-block">{t('rules.text')}
           <input className="field" value={draft.pattern} onChange={(event) => setDraft({ ...draft, pattern: event.target.value })} placeholder="Home Depot" />
         </label>
-        <label className="field-block">Cuando es
+        <label className="field-block">{t('rules.when')}
           <select className="field" value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as TxType | 'ambos' })}>
-            <option value="gasto">Gasto</option>
-            <option value="ingreso">Ingreso</option>
-            <option value="ambos">Gasto o ingreso</option>
+            <option value="gasto">{t('form.expense')}</option>
+            <option value="ingreso">{t('form.income')}</option>
+            <option value="ambos">{t('rules.either')}</option>
           </select>
         </label>
-        <label className="field-block">Categoría
+        <label className="field-block">{t('form.category')}
           <select className="field" value={draft.categoryId} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}>
             {finance.categories.filter((category) => category.archived === 0).map((category) => (
-              <option key={category.id} value={category.id}>{category.name} · {category.type}</option>
+              <option key={category.id} value={category.id}>{categoryLabel(category.id, category.name)} · {typeLabel(category.type)}</option>
             ))}
           </select>
         </label>
-        <label className="field-block">Unidad
+        <label className="field-block">{t('rules.unit')}
           <select className="field" value={draft.unitId} onChange={(event) => setDraft({ ...draft, unitId: event.target.value })}>
-            <option value="">No cambiar unidad</option>
-            {finance.units.filter((unit) => unit.archived === 0).map((unit) => <option key={unit.id} value={unit.id}>{unit.shortName}</option>)}
+            <option value="">{t('rules.anyUnit')}</option>
+            {finance.activeUnits.map((unit) => <option key={unit.id} value={unit.id}>{finance.unitTitle(unit)}</option>)}
           </select>
         </label>
-        <button className="btn primary block" type="button" onClick={() => void save()}>{editing ? 'Actualizar regla' : 'Agregar regla'}</button>
+        <button className="btn primary block" type="button" onClick={() => void save()}>{editing ? t('rules.update') : t('rules.add')}</button>
       </div>
       <div className="stack">
         {keywords.map((rule) => (
           <div className="card" key={rule.id}>
             <div className="row-between">
               <strong>{rule.pattern}</strong>
-              <span className="muted">{rule.source === 'sistema' ? 'Original' : 'Tuya'}</span>
+              <span className="muted">{rule.source === 'sistema' ? t('rules.original') : t('rules.yours')}</span>
             </div>
-            <p className="muted">{finance.categoryName(rule.categoryId)} · {rule.unitId ? finance.unitOf(rule.unitId)?.shortName : 'Cualquier unidad'} · {rule.type}</p>
+            <p className="muted">{finance.categoryName(rule.categoryId)} · {rule.unitId ? finance.unitTitle(finance.unitOf(rule.unitId)) : t('rules.anyUnitShort')} · {typeLabel(rule.type)} · {rule.side ? sideLabel(rule.side) : ''}</p>
             <div className="split">
-              <button className="btn" type="button" onClick={() => { setEditing(rule.id); setDraft({ pattern: rule.pattern, type: rule.type, categoryId: rule.categoryId, unitId: rule.unitId ?? '' }) }}>Editar</button>
-              <button className="btn danger" type="button" onClick={() => void deleteRule(rule.id)}>Borrar</button>
+              <button className="btn" type="button" onClick={() => { setEditing(rule.id); setDraft({ pattern: rule.pattern, type: rule.type, categoryId: rule.categoryId, unitId: rule.unitId ?? '' }) }}>{t('rules.edit')}</button>
+              <button className="btn danger" type="button" onClick={() => void deleteRule(rule.id)}>{t('rules.delete')}</button>
             </div>
           </div>
         ))}
       </div>
-      <button className="btn" type="button" onClick={() => void restoreSystemRules().then(() => finance.notify('Reglas originales restauradas'))}>Restaurar reglas originales</button>
-      <p className="hint">No borra lo que MOEM Finance aprendió ni las reglas que agregaste.</p>
-      <h2>Aprendidas</h2>
-      {learned.length === 0 ? <p className="muted">Todavía no corregiste ninguna.</p> : learned.map((rule) => (
+      <button className="btn" type="button" onClick={() => void restoreSystemRules().then(() => finance.notify(t('rules.restored')))}>{t('rules.restore')}</button>
+      <p className="hint">{t('rules.restoreHint')}</p>
+      <h2>{t('rules.learned')}</h2>
+      {learned.length === 0 ? <p className="muted">{t('rules.noneLearned')}</p> : learned.map((rule) => (
         <div className="card" key={rule.id}>
           <strong>{rule.pattern}</strong>
-          <p className="muted">{finance.categoryName(rule.categoryId)} · {rule.unitId ? finance.unitOf(rule.unitId)?.shortName : ''}</p>
-          <button className="btn danger" type="button" onClick={() => void deleteRule(rule.id)}>Olvidar</button>
+          <p className="muted">{finance.categoryName(rule.categoryId)} · {rule.unitId ? finance.unitTitle(finance.unitOf(rule.unitId)) : ''}</p>
+          <button className="btn danger" type="button" onClick={() => void deleteRule(rule.id)}>{t('rules.forget')}</button>
         </div>
       ))}
-      <h2>Nueva categoría</h2>
+      <h2>{t('rules.newCategory')}</h2>
       <div className="card">
-        <input className="field" value={catName} placeholder="Nombre" onChange={(event) => setCatName(event.target.value)} />
+        <input className="field" value={catName} placeholder={t('units.namePh')} onChange={(event) => setCatName(event.target.value)} />
         <div className="split">
           <select className="field" value={catType} onChange={(event) => setCatType(event.target.value as TxType)}>
-            <option value="gasto">Gasto</option>
-            <option value="ingreso">Ingreso</option>
+            <option value="gasto">{t('form.expense')}</option>
+            <option value="ingreso">{t('form.income')}</option>
           </select>
           <select className="field" value={catScope} onChange={(event) => setCatScope(event.target.value as CategoryScope)}>
-            <option value="personal">Personal</option>
-            <option value="negocio">Negocio</option>
-            <option value="ambos">Ambos</option>
+            <option value="personal">{sideLabel('personal')}</option>
+            <option value="negocio">{sideLabel('negocio')}</option>
+            <option value="ambos">{t('rules.both')}</option>
           </select>
         </div>
         <button className="btn" type="button" onClick={() => {
@@ -124,9 +125,9 @@ export function RulesPage() {
             sort: 50,
           }).then(() => {
             setCatName('')
-            finance.notify('Categoría agregada')
+            finance.notify(t('rules.categoryAdded'))
           })
-        }}>Agregar categoría</button>
+        }}>{t('rules.addCategory')}</button>
       </div>
     </div>
   )

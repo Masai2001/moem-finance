@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useFinance } from '../finance.tsx'
+import { t } from '../lib/i18n.ts'
+import { useI18n } from '../i18n.tsx'
 import { formatBytes } from '../lib/text.ts'
 import type { ThemeMode } from '../lib/types.ts'
 import { isStandalone } from '../theme.ts'
@@ -9,6 +11,7 @@ import { DemoButton } from './DemoButton.tsx'
 
 export function SettingsPage() {
   const finance = useFinance()
+  const { lang, setLang } = useI18n()
   const [usage, setUsage] = useState('')
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [askWipe, setAskWipe] = useState(false)
@@ -26,49 +29,57 @@ export function SettingsPage() {
     <div className="page">
       <header className="topbar">
         <div>
-          <p className="eyebrow">Masai</p>
-          <h1>Más</h1>
+          <p className="eyebrow">MOEM Finance</p>
+          <h1>{t('nav.more')}</h1>
         </div>
       </header>
-      <p className="muted">Todo queda en este teléfono. Sin cuenta.</p>
       <section className="stack">
-        <h2>Apariencia</h2>
+        <h2>{t('lang.choose')}</h2>
+        <div className="seg" role="group" aria-label={t('lang.label')} data-testid="settings-lang">
+          <button type="button" data-testid="settings-lang-en" className={cx(lang === 'en' && 'on')} onClick={() => setLang('en')}>English</button>
+          <button type="button" data-testid="settings-lang-es" className={cx(lang === 'es' && 'on')} onClick={() => setLang('es')}>Español</button>
+        </div>
+        <p className="muted">{t('lang.settings')}</p>
+      </section>
+      <p className="muted">{t('settings.local')}</p>
+      <section className="stack">
+        <h2>{t('settings.appearance')}</h2>
         <div className="seg" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
           {(['light', 'dark', 'system'] as ThemeMode[]).map((mode) => (
             <button key={mode} type="button" className={cx(finance.theme === mode && 'on')} onClick={() => finance.setTheme(mode)}>
-              {mode === 'light' ? 'Claro' : mode === 'dark' ? 'Oscuro' : 'Sistema'}
+              {mode === 'light' ? t('settings.light') : mode === 'dark' ? t('settings.dark') : t('settings.system')}
             </button>
           ))}
         </div>
       </section>
       <div className="stack">
-        <a className="link-row" href="#/unidades">Unidades de negocio</a>
-        <a className="link-row" href="#/reglas">Reglas y categorías</a>
-        <a className="link-row" href="#/respaldo">Respaldo</a>
+        <a className="link-row" href="#/unidades">{t('settings.units')}</a>
+        <a className="link-row" href="#/reglas">{t('settings.rules')}</a>
+        <a className="link-row" href="#/respaldo">{t('settings.backup')}</a>
       </div>
       <section className="card">
-        <h2>Instalar</h2>
-        {installed ? <p>MOEM Finance está en la pantalla de inicio.</p> : null}
+        <h2>{t('settings.install')}</h2>
+        {installed ? <p>{t('settings.installed')}</p> : null}
         {finance.installAvailable && !installed ? (
-          <button className="btn primary block" type="button" onClick={() => void finance.promptInstall()}>Instalar MOEM Finance</button>
+          <button className="btn primary block" type="button" onClick={() => void finance.promptInstall()}>{t('settings.installBtn')}</button>
         ) : null}
-        {!installed && ios ? <p>En iPhone o iPad: botón Compartir, luego Agregar a inicio.</p> : null}
-        {!installed && !ios ? <p>En Android: menú de Chrome, Instalar aplicación o Agregar a pantalla principal.</p> : null}
+        {!installed && ios ? <p>{t('settings.ios')}</p> : null}
+        {!installed && !ios ? <p>{t('settings.android')}</p> : null}
       </section>
       <section className="card">
-        <h2>Datos de ejemplo</h2>
-        <p className="muted">Movimientos ficticios para probar listas, gráficas y fotos. No son tus datos.</p>
+        <h2>{t('settings.demo')}</h2>
+        <p className="muted">{t('settings.demoHint')}</p>
         <DemoButton />
       </section>
       <p className="muted">
-        {usage ? `Usando ${usage} en este teléfono. ` : ''}
-        {persisted === true ? 'El navegador prometió no borrar los datos.' : 'Exporta un respaldo de vez en cuando.'}
+        {usage ? t('settings.using', { size: usage }) : ''}
+        {persisted === true ? t('settings.persisted') : t('settings.backupHint')}
       </p>
-      <button className="btn danger block" type="button" data-testid="clear-data" onClick={() => setAskWipe(true)}>Borrar movimientos</button>
+      <button className="btn danger block" type="button" data-testid="clear-data" onClick={() => setAskWipe(true)}>{t('settings.clear')}</button>
       <Dialog
         open={askWipe}
-        title="Borrar datos"
-        confirmLabel="Borrar todo"
+        title={t('settings.clearTitle')}
+        confirmLabel={t('settings.clearConfirm')}
         danger
         confirmTestId="clear-confirm"
         onClose={() => setAskWipe(false)}
@@ -77,7 +88,7 @@ export function SettingsPage() {
           void finance.wipe()
         }}
       >
-        <p>Se borran movimientos, fotos y presupuestos de este teléfono. Las unidades y las reglas se quedan. Exporta un respaldo antes si lo vas a necesitar.</p>
+        <p>{t('settings.clearBody')}</p>
       </Dialog>
     </div>
   )

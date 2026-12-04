@@ -1,4 +1,5 @@
 import { addDays, eachDate, endOfMonth, formatDayShort, formatMonthShort, monthKey, startOfMonth, startOfWeek } from './dates.ts'
+import { t } from './i18n.ts'
 import { resolvePeriod, sixMonthKeys, type ResolvedPeriod } from './period.ts'
 import { normalize } from './text.ts'
 import type { Category, PeriodState, Side, Transaction, TxType, Unit } from './types.ts'
@@ -133,16 +134,16 @@ export function buildReport(txs: Transaction[], categories: Category[], units: U
   const items = pick(txs, range.start, range.end, side, unitId)
   const rows = unitRows(items, units)
   let trendKeys: { key: string; label: string; start: string; end: string }[] = []
-  let trendTitle = 'Tendencia'
+  let trendTitle = t('trend.base')
   if (range.mode === 'dia') {
-    trendTitle = 'Últimos 7 días'
+    trendTitle = t('trend.sevenDays')
     const start = addDays(range.start, -6)
     trendKeys = eachDate(start, range.start).map((date) => ({ key: date, label: formatDayShort(date).split(' ')[0], start: date, end: date }))
   } else if (range.mode === 'semana' || (range.mode === 'rango' && range.end <= addDays(range.start, 13))) {
-    trendTitle = 'Por día'
+    trendTitle = t('trend.byDay')
     trendKeys = eachDate(range.start, range.end).map((date) => ({ key: date, label: String(Number(date.slice(8))), start: date, end: date }))
   } else if (range.mode === 'mes' || (range.mode === 'rango' && range.end <= addDays(range.start, 62))) {
-    trendTitle = range.mode === 'mes' ? 'Por día' : 'Por semana'
+    trendTitle = range.mode === 'mes' ? t('trend.byDay') : t('trend.byWeek')
     if (range.mode === 'mes') {
       trendKeys = eachDate(range.start, range.end).map((date) => ({ key: date, label: String(Number(date.slice(8))), start: date, end: date }))
     } else {
@@ -154,7 +155,7 @@ export function buildReport(txs: Transaction[], categories: Category[], units: U
       }
     }
   } else {
-    trendTitle = 'Por mes'
+    trendTitle = t('trend.byMonth')
     let cursor = monthKey(range.start)
     const last = monthKey(range.end)
     while (cursor <= last) {

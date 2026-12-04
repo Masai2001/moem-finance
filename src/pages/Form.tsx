@@ -5,6 +5,7 @@ import { todayISO, formatDay } from '../lib/dates.ts'
 import { compressImage } from '../lib/images.ts'
 import { formatAmountInput, parseAmountToCents } from '../lib/money.ts'
 import { readReceipt } from '../lib/ocr.ts'
+import { accountLabel, categoryLabel, t } from '../lib/i18n.ts'
 import { categoryFits, defaultCategoryId, planLearning, suggest } from '../lib/suggest.ts'
 import { db } from '../lib/db.ts'
 import { MAX_PHOTOS, type Side, type TxType } from '../lib/types.ts'
@@ -108,9 +109,9 @@ export function FormPage({ id }: { id?: string }) {
       if (!touched.current.merchant && parsed.merchant) setMerchant(parsed.merchant)
       if (!touched.current.date && parsed.date) setDate(parsed.date)
       const found = Boolean(parsed.amountCents || parsed.merchant || parsed.date)
-      setOcrNote(found ? 'Revisa lo que leí. Puedes corregirlo.' : 'No encontré monto ni fecha claros. Escríbelos.')
+      setOcrNote(found ? t('ocr.review') : t('ocr.miss'))
     } catch {
-      setOcrNote('No pude leer la foto. Escribe los datos.')
+      setOcrNote(t('ocr.fail'))
     }
   }
 
@@ -118,11 +119,11 @@ export function FormPage({ id }: { id?: string }) {
     if (!list?.length) return
     const room = MAX_PHOTOS - photos.length
     if (room <= 0) {
-      finance.notify('Máximo 8 fotos por movimiento.')
+      finance.notify(t('form.maxPhotos'))
       return
     }
     const files = [...list].slice(0, room)
-    if (list.length > room) finance.notify('Máximo 8 fotos por movimiento.')
+    if (list.length > room) finance.notify(t('form.maxPhotos'))
     for (const file of files) {
       try {
         const blob = await compressImage(file)
@@ -130,7 +131,7 @@ export function FormPage({ id }: { id?: string }) {
         setPhotos((current) => [...current, draft])
         queue.current = queue.current.then(() => runOcr(blob)).catch(() => undefined)
       } catch {
-        finance.notify('No pude usar esa imagen. Prueba con JPG o PNG.')
+        finance.notify(t('form.badImage'))
       }
     }
   }
@@ -138,11 +139,11 @@ export function FormPage({ id }: { id?: string }) {
   async function persist(allowMissing: boolean) {
     const amountCents = parseAmountToCents(amount)
     if (amountCents == null) {
-      setError('Escribe un monto mayor que cero.')
+      setError(t('form.amountError'))
       return
     }
     if (!categoryId || !date || (side === 'negocio' && !unitId)) {
-      setError('Revisa categoría, lado y fecha.')
+      setError(t('form.checkFields'))
       return
     }
     const droppedLastPhoto = Boolean(existing && existing.photoCount > 0 && photos.length === 0)
@@ -158,12 +159,12 @@ export function FormPage({ id }: { id?: string }) {
     try {
       if (existing) {
         await finance.saveEdit(existing.id, input, fresh, removed)
-        finance.notify('Cambios guardados')
+        finance.notify(t('form.savedEdit'))
         go(`/m/${existing.id}`, true)
       } else {
         await finance.saveNew(input, fresh)
         navigator.vibrate?.(12)
-        finance.notify(type === 'gasto' ? 'Gasto guardado' : 'Ingreso guardado')
+        finance.notify(type === 'gasto' ? t('form.savedExpense') : t('form.savedIncome'))
         go('/', true)
       }
     } catch {
@@ -174,8 +175,8 @@ export function FormPage({ id }: { id?: string }) {
   if (id && !existing) {
     return (
       <div className="page">
-        <p>No encontré ese movimiento.</p>
-        <button className="btn" type="button" onClick={() => go('/')}>Volver</button>
+        <p>{t('form.notFound')}</p>
+        <button className="btn" type="button" onClick={() => go('/')}>{t('common.back')}</button>
       </div>
     )
   }
@@ -184,22 +185,22 @@ export function FormPage({ id }: { id?: string }) {
     <form className="page form-page" onSubmit={(event) => { event.preventDefault(); void persist(false) }}>
       <div className="form-body">
       <header className="topbar">
-        <button className="back" type="button" aria-label="Volver" onClick={() => history.length > 1 ? history.back() : go('/')}>←</button>
+        <button className="back" type="button" aria-label={t('common.back')} onClick={() => history.length > 1 ? history.back() : go('/')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">{existing ? 'Editar' : 'Nuevo'}</p>
-          <h1>{existing ? 'Movimiento' : 'Registrar'}</h1>
+          <p className="eyebrow">{existing ? t('form.edit') : t('form.new')}</p>
+          <h1>{existing ? t('form.movement') : t('form.register')}</h1>
         </div>
       </header>
 
-      <Block label="Comprobante" hint="Recibo, ticket o captura de Zelle.">
+      <Block label={t('form.proof')} hint={t('form.proofHint')}>
         <div className="photo-actions">
           <button className="photo-btn" type="button" onClick={() => cameraRef.current?.click()}>
             <Camera />
-            Tomar foto
+            {t('form.camera')}
           </button>
           <button className="photo-btn" type="button" onClick={() => galleryRef.current?.click()}>
             <ImagePlus />
-            Subir captura
+            {t('form.gallery')}
           </button>
         </div>
         <input ref={cameraRef} className="sr-input" data-testid="camera-input" type="file" accept="image/*" capture="environment" onChange={(event) => { void takeFiles(event.target.files); event.target.value = '' }} />
@@ -209,8 +210,8 @@ export function FormPage({ id }: { id?: string }) {
         <div className="thumbs">
           {photos.map((photo) => (
             <div className="thumb" key={photo.id}>
-              <img src={photo.url} alt="Comprobante" data-testid="photo-thumb" />
-              <button type="button" aria-label="Quitar foto" onClick={() => {
+              <img src={photo.url} alt={t('form.proofAlt')} data-testid="photo-thumb" />
+              <button type="button" aria-label={t('form.removePhoto')} onClick={() => {
                 setPhotos((current) => current.filter((item) => item.id !== photo.id))
                 if (photo.existing) setRemoved((current) => [...current, photo.id])
               }}><X size={16} /></button>
@@ -219,11 +220,11 @@ export function FormPage({ id }: { id?: string }) {
         </div>
       ) : null}
       {ocrNote ? <p className="hint" data-testid="ocr-status">{ocrNote}</p> : null}
-      {raw ? <details><summary className="muted">Texto leído</summary><p className="hint" style={{ whiteSpace: 'pre-wrap' }}>{raw}</p></details> : null}
+      {raw ? <details><summary className="muted">{t('form.readText')}</summary><p className="hint" style={{ whiteSpace: 'pre-wrap' }}>{raw}</p></details> : null}
 
-      <div className="seg" role="group" aria-label="Tipo">
-        <button type="button" data-testid="type-gasto" className={cx(type === 'gasto' && 'on')} onClick={() => { touched.current.category = false; setManualCategory(false); setType('gasto') }}>Gasto</button>
-        <button type="button" data-testid="type-ingreso" className={cx(type === 'ingreso' && 'on')} onClick={() => { touched.current.category = false; setManualCategory(false); setType('ingreso') }}>Ingreso</button>
+      <div className="seg" role="group" aria-label={t('form.type')}>
+        <button type="button" data-testid="type-gasto" className={cx(type === 'gasto' && 'on')} onClick={() => { touched.current.category = false; setManualCategory(false); setType('gasto') }}>{t('form.expense')}</button>
+        <button type="button" data-testid="type-ingreso" className={cx(type === 'ingreso' && 'on')} onClick={() => { touched.current.category = false; setManualCategory(false); setType('ingreso') }}>{t('form.income')}</button>
       </div>
       <SideSwitch value={side} onChange={(next) => {
         touched.current.side = true
@@ -247,12 +248,12 @@ export function FormPage({ id }: { id?: string }) {
         />
       </label>
 
-      <Block label="Comercio o descripción">
-        <input className="field" data-testid="merchant-input" value={merchant} autoComplete="off" spellCheck={false} placeholder="Home Depot, cliente, Zelle…" onChange={(event) => { touched.current.merchant = true; setMerchant(event.target.value) }} />
+      <Block label={t('form.merchant')}>
+        <input className="field" data-testid="merchant-input" value={merchant} autoComplete="off" spellCheck={false} placeholder={t('form.merchantPh')} onChange={(event) => { touched.current.merchant = true; setMerchant(event.target.value) }} />
       </Block>
 
       {side === 'negocio' ? (
-        <Block label="Unidad del negocio">
+        <Block label={t('form.unit')}>
           <div className="wrap-row">
             {finance.activeUnits.map((item) => (
               <button key={item.id} type="button" data-testid={`unit-${item.id}`} className={cx('chip', unitId === item.id && 'on')} onClick={() => {
@@ -260,32 +261,32 @@ export function FormPage({ id }: { id?: string }) {
                 setUnitId(item.id)
               }}>
                 <i className="dot" style={{ background: item.color }} />
-                {item.shortName}
+                {finance.unitTitle(item)}
               </button>
             ))}
           </div>
         </Block>
       ) : null}
 
-      <Block label="Categoría" hint={learning === 'upsert' ? 'Se recordará para la próxima vez.' : suggestion && !manualCategory ? `Sugerida por “${suggestion.pattern}”.` : undefined}>
+      <Block label={t('form.category')} hint={learning === 'upsert' ? t('form.remember') : suggestion && !manualCategory ? t('form.suggested', { pattern: suggestion.pattern }) : undefined}>
         <div className="wrap-row">
           {visible.map((category) => (
             <button key={category.id} type="button" data-testid={`category-${category.id}`} className={cx('chip', categoryId === category.id && 'on')} onClick={() => { touched.current.category = true; setManualCategory(true); setCategoryId(category.id) }}>
-              {category.name}
+              {categoryLabel(category.id, category.name)}
             </button>
           ))}
         </div>
       </Block>
 
       <div className="split">
-        <Block label="Fecha">
+        <Block label={t('form.date')}>
           <div className="date-btn">
             <span>{formatDay(date)}</span>
             <input data-testid="date-input" type="date" value={date} onChange={(event) => { touched.current.date = true; setDate(event.target.value) }} />
           </div>
         </Block>
-        <Block label="Cuenta">
-          <input className="field" data-testid="account-input" list="cuentas" value={account} placeholder="Citi, Zelle…" onChange={(event) => setAccount(event.target.value)} />
+        <Block label={t('form.account')}>
+          <input className="field" data-testid="account-input" list="cuentas" value={account} placeholder={t('form.accountPh')} onChange={(event) => setAccount(event.target.value)} />
           <datalist id="cuentas">
             {finance.accounts.map((item) => <option key={item.name} value={item.name} />)}
           </datalist>
@@ -293,29 +294,29 @@ export function FormPage({ id }: { id?: string }) {
       </div>
       <div className="wrap-row">
         {finance.accounts.slice(0, 6).map((item) => (
-          <button key={item.name} type="button" className={cx('chip', account === item.name && 'on')} onClick={() => setAccount(item.name)}>{item.name}</button>
+          <button key={item.name} type="button" className={cx('chip', account === item.name && 'on')} onClick={() => setAccount(item.name)}>{accountLabel(item.name)}</button>
         ))}
       </div>
 
-      <Block label="Notas">
-        <textarea className="field" data-testid="notes-input" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Opcional" />
+      <Block label={t('form.notes')}>
+        <textarea className="field" data-testid="notes-input" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t('form.notesPh')} />
       </Block>
       {error ? <p className="alert" role="alert">{error}</p> : null}
       </div>
       <div className="savebar">
-        <button className="btn primary block" data-testid="save-tx" type="submit" disabled={busy}>{busy ? 'Guardando…' : existing ? 'Guardar cambios' : type === 'gasto' ? 'Guardar gasto' : 'Guardar ingreso'}</button>
-        {photos.length === 0 ? <p className="hint">Sin foto queda marcado como Sin comprobante.</p> : null}
+        <button className="btn primary block" data-testid="save-tx" type="submit" disabled={busy}>{busy ? t('form.saving') : existing ? t('form.saveChanges') : type === 'gasto' ? t('form.saveExpense') : t('form.saveIncome')}</button>
+        {photos.length === 0 ? <p className="hint">{t('form.noPhotoHint')}</p> : null}
       </div>
       <Dialog
         open={askMissing}
-        title="Sin comprobante"
-        confirmLabel="Guardar sin comprobante"
-        cancelLabel="Volver a la foto"
+        title={t('form.missingTitle')}
+        confirmLabel={t('form.saveWithout')}
+        cancelLabel={t('form.backToPhoto')}
         confirmTestId="confirm-missing"
         onClose={() => setAskMissing(false)}
         onConfirm={() => { setAskMissing(false); void persist(true) }}
       >
-        <p>Este movimiento se guardará marcado como Sin comprobante. Puedes añadir la foto después.</p>
+        <p>{t('form.missingBody')}</p>
       </Dialog>
     </form>
   )

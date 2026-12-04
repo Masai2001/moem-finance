@@ -4,6 +4,8 @@ import { addPhotoToTransaction, clearTransactions, createTransaction, db, delete
 import { loadDemo } from './lib/demo.ts'
 import { startOfMonth, todayISO } from './lib/dates.ts'
 import type { Account, Budget, Category, PeriodState, PhotoRecord, Rule, Side, ThemeMode, Transaction, TxInput, TxType, Unit } from './lib/types.ts'
+import { useI18n } from './i18n.tsx'
+import { categoryLabel, LANG_STORAGE, t, unitLabel } from './lib/i18n.ts'
 import { applyTheme, readTheme } from './theme.ts'
 
 interface InstallPrompt extends Event {
@@ -36,6 +38,7 @@ export interface FinanceValue {
   lastAccount: string
   categoryName: (id: string) => string
   unitOf: (id: string | null | undefined) => Unit | undefined
+  unitTitle: (unit: Unit | undefined, field?: 'name' | 'shortName') => string
   saveNew: (input: TxInput, photos: Blob[]) => Promise<string>
   saveEdit: (id: string, input: TxInput, add: Blob[], removeIds: string[]) => Promise<void>
   removeTx: (id: string) => Promise<void>
@@ -51,6 +54,7 @@ function sortTx(rows: Transaction[]): Transaction[] {
 }
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
+  const { lang, setLang } = useI18n()
   const [ready, setReady] = useState(false)
   const [bootError, setBootError] = useState<string | null>(null)
   const [theme, setThemeState] = useState<ThemeMode>(() => readTheme())
@@ -69,7 +73,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    ensureSeed().then(() => setReady(true)).catch(() => setBootError('No pude abrir los datos de este navegador. Si estás en modo privado, ábrela en una pestaña normal.'))
+    ensureSeed().then(() => setReady(true)).catch(() => setBootError(t('app.bootError')))
   }, [])
 
   useEffect(() => {
@@ -108,7 +112,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       setSideState(stored)
       localStorage.setItem('moem-finance-side', stored)
     }
-  }, [settings])
+    const storedLang = settings.find((item) => item.key === 'lang')?.value
+    if ((storedLang === 'en' || storedLang === 'es') && !localStorage.getItem(LANG_STORAGE)) setLang(storedLang)
+  }, [setLang, settings])
 
   const notify = useCallback((message: string) => {
     setToast(message)
@@ -116,7 +122,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const fail = useCallback((error: unknown, fallback: string): never => {
-    notify(isQuotaError(error) ? 'Sin espacio en el teléfono. Exporta un respaldo y borra fotos viejas.' : fallback)
+    notify(isQuotaError(error) ? t('notify.quota') : fallback)
     throw error
   }, [notify])
 
@@ -156,15 +162,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       lastUnitId: setting('lastUnitId') && setting('lastUnitId') !== 'personal' ? setting('lastUnitId') : 'handyman',
       lastType,
       lastAccount: setting('lastAccount'),
-      categoryName: (id: string) => categories.find((category) => category.id === id)?.name ?? 'Sin categoría',
+      categoryName: (id: string) => categoryLabel(id, categories.find((category) => category.id === id)?.name),
       unitOf: (id: string | null | undefined) => (id ? units.find((unit) => unit.id === id) : undefined),
+      unitTitle: (unit: Unit | undefined, field: 'name' | 'shortName' = 'shortName') => (unit ? unitLabel(unit, field) : ''),
       saveNew: async (input, photos) => {
         try {
           const id = await createTransaction(input, photos)
           await holdStorage()
           return id
         } catch (error) {
-          return fail(error, 'No se pudo guardar.')
+          return fail(error, t('notify.saveFail'))
         }
       },
       saveEdit: async (id, input, add, removeIds) => {
@@ -172,50 +179,50 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           await updateTransaction(id, input, add, removeIds)
           await holdStorage()
         } catch (error) {
-          fail(error, 'No se pudieron guardar los cambios.')
+          fail(error, t('notify.editFail'))
         }
       },
       removeTx: async (id) => {
-        try { await deleteTransaction(id) } catch (error) { fail(error, 'No se pudo eliminar.') }
+        try { await deleteTransaction(id) } catch (error) { fail(error, t('notify.deleteFail')) }
       },
       attachPhoto: async (txId, blob) => {
         try {
           await addPhotoToTransaction(txId, blob)
           await holdStorage()
         } catch (error) {
-          fail(error, 'No se pudo guardar la foto.')
+          fail(error, t('notify.photoFail'))
         }
       },
       loadExamples: async () => {
         try {
           const count = await loadDemo()
           await holdStorage()
-          notify(`Listos ${count} movimientos de ejemplo.`)
+          notify(t('demo.ready', { count }))
         } catch (error) {
-          fail(error, 'No pude crear los datos de ejemplo.')
+          fail(error, t('demo.fail'))
         }
       },
       wipe: async () => {
         try {
           await clearTransactions()
-          notify('Movimientos borrados.')
+          notify(t('notify.wiped'))
         } catch (error) {
-          fail(error, 'No se pudo borrar.')
+          fail(error, t('notify.wipeFail'))
         }
       },
     }
-  }, [accounts, budgets, categories, fail, installEvent, notify, period, ready, rules, setSide, setTheme, settings, side, theme, toast, transactions, unitFilter, units])
+  }, [accounts, budgets, categories, fail, installEvent, lang, notify, period, ready, rules, setSide, setTheme, settings, side, theme, toast, transactions, unitFilter, units])
 
   if (bootError) {
     return <div className="splash"><div><h1>MOEM Finance</h1><p className="muted">{bootError}</p></div></div>
   }
-  if (!value) return <div className="splash"><div><p className="eyebrow">MOEM Finance</p><h1>Abriendo…</h1></div></div>
+  if (!value) return <div className="splash"><div><p className="eyebrow">MOEM Finance</p><h1>{t('app.opening')}</h1></div></div>
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>
 }
 
 export function useFinance(): FinanceValue {
   const value = useContext(FinanceContext)
-  if (!value) throw new Error('MOEM Finance todavía no está lista')
+  if (!value) throw new Error(t('app.notReady'))
   return value
 }
 

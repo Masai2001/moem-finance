@@ -1,6 +1,7 @@
 import { db } from './db.ts'
 import { addDays, formatDay, monthKey, shiftMonth, startOfMonth, todayISO, usDate } from './dates.ts'
 import { formatMoney } from './money.ts'
+import { phraseKey } from './i18n.ts'
 import { migrateRecord } from './migrate.ts'
 import type { Side, TxType } from './types.ts'
 
@@ -195,6 +196,8 @@ export async function loadDemo(): Promise<number> {
         date: spec.date,
         account: spec.account,
         notes: spec.notes,
+        labelKey: phraseKey(spec.merchant) ?? undefined,
+        notesKey: spec.notes ? phraseKey(spec.notes) ?? undefined : undefined,
         photoCount: photo ? 1 : 0,
         demo: 1,
         createdAt,

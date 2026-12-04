@@ -1,3 +1,4 @@
+import { categoryLabel, t } from './lib/i18n.ts'
 import { formatMoney } from './lib/money.ts'
 import type { CatRow, TrendPoint } from './lib/stats.ts'
 
@@ -9,7 +10,7 @@ export function CategoryBars({ rows, empty }: { rows: CatRow[]; empty: string })
       {rows.map((row) => (
         <li key={row.id}>
           <div className="row-between">
-            <span>{row.name}</span>
+            <span>{categoryLabel(row.id, row.name)}</span>
             <span className="money">{formatMoney(row.cents)}</span>
           </div>
           <div className="track" aria-hidden="true">
@@ -23,9 +24,9 @@ export function CategoryBars({ rows, empty }: { rows: CatRow[]; empty: string })
 
 export function TrendChart({ points, title }: { points: TrendPoint[]; title: string }) {
   const alive = points.some((point) => point.income > 0 || point.expense > 0)
-  if (!alive) return <p className="muted">Sin movimientos para la gráfica.</p>
+  if (!alive) return <p className="muted">{t('chart.empty')}</p>
   const max = Math.max(...points.flatMap((point) => [point.income, point.expense]), 1)
-  const label = points.map((point) => `${point.label}: ingresos ${formatMoney(point.income)}, gastos ${formatMoney(point.expense)}`).join('. ')
+  const label = points.map((point) => t('chart.point', { label: point.label, income: formatMoney(point.income), expense: formatMoney(point.expense) })).join('. ')
   if (points.length > 12) return <LineChart points={points} max={max} title={title} label={label} />
   const slot = points.length <= 8 ? 44 : 28
   const width = Math.max(320, points.length * slot + 24)
@@ -74,8 +75,8 @@ function LineChart({ points, max, title, label }: { points: TrendPoint[]; max: n
 export function ChartLegend() {
   return (
     <div className="legend">
-      <span><i className="swatch" style={{ background: '#e07a4c' }} />Gastos</span>
-      <span><i className="swatch" style={{ background: '#1f9d6a' }} />Ingresos</span>
+      <span><i className="swatch" style={{ background: '#e07a4c' }} />{t('chart.expenses')}</span>
+      <span><i className="swatch" style={{ background: '#1f9d6a' }} />{t('chart.income')}</span>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 import { parseReceiptText, type OcrResult } from './ocrParse.ts'
 import { todayISO } from './dates.ts'
 import { publicUrl } from './url.ts'
@@ -51,14 +52,14 @@ async function getWorker(): Promise<OcrWorker> {
 }
 
 export function ocrStatusLabel(status: string, progress: number): string {
-  if (/load|download|fetch|core|lang/i.test(status)) return 'Preparando lectura…'
-  if (status === 'recognizing text') return `Leyendo comprobante… ${Math.round(progress * 100)}%`
-  return 'Leyendo comprobante…'
+  if (/load|download|fetch|core|lang/i.test(status)) return t('ocr.preparing')
+  if (status === 'recognizing text') return t('ocr.readingPct', { pct: Math.round(progress * 100) })
+  return t('ocr.reading')
 }
 
 export async function readReceipt(blob: Blob, onStatus: (message: string) => void): Promise<OcrResult & { raw: string }> {
   sink = (status, progress) => onStatus(ocrStatusLabel(status, progress))
-  onStatus('Leyendo comprobante…')
+  onStatus(t('ocr.reading'))
   const worker = await getWorker()
   const result = await worker.recognize(blob)
   const raw = result.data.text ?? ''

@@ -1,3 +1,4 @@
+import { accountLabel, categoryLabel, displayText, sideLabel, t, unitLabel } from './i18n.ts'
 import { formatAmountInput } from './money.ts'
 import type { Category, Transaction, Unit } from './types.ts'
 
@@ -8,21 +9,21 @@ function cell(value: string): string {
 
 export function transactionsToCsv(txs: Transaction[], categories: Category[], units: Unit[]): string {
   const categoryName = new Map(categories.map((category) => [category.id, category.name]))
-  const unitName = new Map(units.map((unit) => [unit.id, unit.name]))
-  const header = ['fecha', 'tipo', 'lado', 'monto_usd', 'comercio', 'categoria', 'unidad', 'cuenta', 'notas', 'comprobantes']
+  const unitName = new Map(units.map((unit) => [unit.id, unitLabel(unit, 'name')]))
+  const header = [t('csv.date'), t('csv.type'), t('csv.side'), t('csv.amount'), t('csv.merchant'), t('csv.category'), t('csv.unit'), t('csv.account'), t('csv.notes'), t('csv.proofs')]
   const lines = txs
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
     .map((tx) => [
       tx.date,
-      tx.type,
-      tx.side === 'negocio' ? 'negocio' : 'personal',
+      tx.type === 'ingreso' ? t('form.income') : t('form.expense'),
+      sideLabel(tx.side),
       formatAmountInput(tx.amountCents),
-      tx.merchant,
-      categoryName.get(tx.categoryId) ?? '',
+      displayText(tx.merchant, tx.labelKey, tx.demo === 1),
+      categoryLabel(tx.categoryId, categoryName.get(tx.categoryId)),
       tx.unitId ? (unitName.get(tx.unitId) ?? '') : '',
-      tx.account,
-      tx.notes,
+      accountLabel(tx.account),
+      displayText(tx.notes, tx.notesKey, tx.demo === 1),
       String(tx.photoCount),
     ].map(cell).join(','))
   return `\uFEFF${header.join(',')}\n${lines.join('\n')}\n`

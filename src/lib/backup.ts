@@ -58,16 +58,16 @@ export async function buildBackup(side?: Side | null): Promise<{ blob: Blob; fil
 }
 
 function asArray<T>(value: unknown): T[] {
-  if (!Array.isArray(value)) throw new Error('El respaldo está incompleto.')
+  if (!Array.isArray(value)) throw new Error('backup-incomplete')
   return value as T[]
 }
 
 export async function importBackup(file: Blob): Promise<{ transactions: number; photos: number }> {
   const zip = await JSZip.loadAsync(file)
   const jsonFile = zip.file('moem-finance.json') ?? zip.file('caja.json')
-  if (!jsonFile) throw new Error('Este ZIP no es un respaldo de MOEM Finance.')
+  if (!jsonFile) throw new Error('backup-file')
   const parsed = JSON.parse(await jsonFile.async('string')) as Partial<BackupData>
-  if ((parsed.app !== 'moem-finance' && parsed.app !== 'caja') || parsed.version !== 1) throw new Error('No reconozco esta versión del respaldo.')
+  if ((parsed.app !== 'moem-finance' && parsed.app !== 'caja') || parsed.version !== 1) throw new Error('backup-version')
   const units = asArray<Unit>(parsed.units)
   const categories = asArray<Category>(parsed.categories)
   const rules = asArray<Rule>(parsed.rules)

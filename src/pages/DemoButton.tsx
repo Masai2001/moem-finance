@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useFinance } from '../finance.tsx'
+import { t } from '../lib/i18n.ts'
 import { Dialog } from '../ui.tsx'
 
 export function DemoButton({ block = true }: { block?: boolean }) {
@@ -9,12 +10,12 @@ export function DemoButton({ block = true }: { block?: boolean }) {
   return (
     <>
       <button className={block ? 'btn block' : 'btn'} type="button" data-testid="load-demo" onClick={() => setOpen(true)}>
-        Cargar datos de ejemplo
+        {t('demo.button')}
       </button>
       <Dialog
         open={open}
-        title="Datos de ejemplo"
-        confirmLabel="Cargar ejemplos"
+        title={t('demo.title')}
+        confirmLabel={t('demo.confirm')}
         confirmTestId="demo-confirm"
         busy={busy}
         onClose={() => { if (!busy) setOpen(false) }}
@@ -26,7 +27,7 @@ export function DemoButton({ block = true }: { block?: boolean }) {
           })
         }}
       >
-        <p>Se agregan movimientos ficticios de varios meses, con fotos generadas. No reemplazan lo que ya registraste. Si los cargas otra vez, solo se sustituyen los ejemplos anteriores.</p>
+        <p>{t('demo.body')}</p>
       </Dialog>
     </>
   )

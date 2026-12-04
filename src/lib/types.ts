@@ -14,6 +14,7 @@ export interface Unit {
   color: string
   archived: 0 | 1
   sort: number
+  named?: 0 | 1
 }
 
 export interface Category {
@@ -48,6 +49,8 @@ export interface Transaction {
   notes: string
   photoCount: number
   demo: 0 | 1
+  labelKey?: string
+  notesKey?: string
   createdAt: number
   updatedAt: number
 }

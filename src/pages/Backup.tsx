@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useFinance } from '../finance.tsx'
+import { sideLabel, t } from '../lib/i18n.ts'
 import { buildBackup, importBackup } from '../lib/backup.ts'
 import { deliverFile, type Delivery } from '../lib/download.ts'
 import { go } from '../router.ts'
@@ -17,9 +18,9 @@ export function BackupPage() {
       const backup = await buildBackup(onlySide ? finance.side : null)
       const delivery = await deliverFile(backup.blob, backup.filename, 'application/zip')
       if (delivery.kind === 'link') setFile(delivery)
-      else finance.notify('Respaldo listo para compartir.')
+      else finance.notify(t('backup.ready'))
     } catch {
-      finance.notify('No pude crear el respaldo.')
+      finance.notify(t('backup.fail'))
     } finally {
       setBusy(false)
     }
@@ -28,24 +29,24 @@ export function BackupPage() {
   return (
     <div className="page">
       <header className="topbar">
-        <button className="back" type="button" aria-label="Volver" onClick={() => go('/ajustes')}>←</button>
+        <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/ajustes')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">Este teléfono</p>
-          <h1>Respaldo</h1>
+          <p className="eyebrow">MOEM Finance</p>
+          <h1>{t('backup.title')}</h1>
         </div>
       </header>
-      <p>El ZIP trae movimientos, reglas, unidades y fotos. Guárdalo en Drive o en Archivos. Sin ese archivo, si borras la app se pierde todo.</p>
+      <p>{t('backup.body')}</p>
       <button className="btn primary block" type="button" data-testid="export-backup" disabled={busy} onClick={() => void exportZip(false)}>
-        {busy ? 'Creando ZIP…' : 'Respaldo completo'}
+        {busy ? t('backup.working') : t('backup.full')}
       </button>
       <button className="btn block" type="button" disabled={busy} onClick={() => void exportZip(true)}>
-        Solo {finance.side === 'negocio' ? 'Negocio' : 'Personal'}
+        {t('backup.onlySide', { side: sideLabel(finance.side) })}
       </button>
       {file?.kind === 'link' ? (
-        <FileLink url={file.url} filename={file.filename} label="Guardar ZIP" onDone={() => { URL.revokeObjectURL(file.url); setFile(null) }} />
+        <FileLink url={file.url} filename={file.filename} label={t('backup.saveZip')} onDone={() => { URL.revokeObjectURL(file.url); setFile(null) }} />
       ) : null}
       <label className="btn block" style={{ textAlign: 'center' }}>
-        Importar respaldo
+        {t('backup.import')}
         <input data-testid="import-backup" className="sr-input" type="file" accept=".zip,application/zip" onChange={(event) => {
           const next = event.target.files?.[0]
           event.target.value = ''
@@ -54,8 +55,8 @@ export function BackupPage() {
       </label>
       <Dialog
         open={pending != null}
-        title="Reemplazar datos"
-        confirmLabel="Reemplazar todo"
+        title={t('backup.replaceTitle')}
+        confirmLabel={t('backup.replace')}
         danger
         confirmTestId="confirm-import"
         onClose={() => setPending(null)}
@@ -64,13 +65,14 @@ export function BackupPage() {
           setPending(null)
           if (!zip) return
           void importBackup(zip).then((result) => {
-            finance.notify(`Listo: ${result.transactions} movimientos y ${result.photos} fotos.`)
+            finance.notify(t('backup.done', { transactions: result.transactions, photos: result.photos }))
           }).catch((error: unknown) => {
-            finance.notify(error instanceof Error ? error.message : 'No pude leer el respaldo.')
+            const code = error instanceof Error ? error.message : ''
+            finance.notify(code === 'backup-file' ? t('backup.badFile') : code === 'backup-version' ? t('backup.badVersion') : code === 'backup-incomplete' ? t('backup.incomplete') : t('backup.readFail'))
           })
         }}
       >
-        <p>Esto reemplaza todo lo que hay en este teléfono, incluidas las fotos.</p>
+        <p>{t('backup.replaceBody')}</p>
       </Dialog>
     </div>
   )

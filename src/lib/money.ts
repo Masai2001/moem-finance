@@ -1,7 +1,8 @@
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+import { getActiveLocale } from './i18n.ts'
 
 export function formatMoney(cents: number): string {
-  return money.format(cents / 100)
+  const locale = getActiveLocale() === 'en' ? 'en-US' : 'es-US'
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(cents / 100)
 }
 
 export function formatAmountInput(cents: number): string {

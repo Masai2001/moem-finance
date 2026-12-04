@@ -1,8 +1,12 @@
+import { getActiveLocale } from './i18n.ts'
 import { TZ } from './types.ts'
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_LONG_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const MONTHS_LONG_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export function todayISO(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -66,17 +70,20 @@ export function addMonthsKey(ym: string, delta: number): string {
 
 export function weekdayName(iso: string): string {
   const { y, m, d } = parts(iso)
-  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
+  const names = getActiveLocale() === 'en' ? WEEKDAYS_EN : WEEKDAYS_ES
+  return names[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
 }
 
 export function formatDay(iso: string): string {
   const { y, m, d } = parts(iso)
-  return `${d} ${MONTHS[m - 1]} ${y}`
+  if (getActiveLocale() === 'en') return `${MONTHS_EN[m - 1]} ${d}, ${y}`
+  return `${d} ${MONTHS_ES[m - 1]} ${y}`
 }
 
 export function formatDayShort(iso: string): string {
   const { m, d } = parts(iso)
-  return `${d} ${MONTHS[m - 1]}`
+  if (getActiveLocale() === 'en') return `${MONTHS_EN[m - 1]} ${d}`
+  return `${d} ${MONTHS_ES[m - 1]}`
 }
 
 export function formatDayLong(iso: string): string {
@@ -86,17 +93,20 @@ export function formatDayLong(iso: string): string {
 export function formatMonth(ymOrIso: string): string {
   const ym = ymOrIso.slice(0, 7)
   const [y, m] = ym.split('-').map(Number)
-  return `${MONTHS_LONG[m - 1]} ${y}`
+  const names = getActiveLocale() === 'en' ? MONTHS_LONG_EN : MONTHS_LONG_ES
+  return `${names[m - 1]} ${y}`
 }
 
 export function formatMonthName(ymOrIso: string): string {
   const m = Number(ymOrIso.slice(5, 7))
-  return MONTHS_LONG[m - 1]
+  const names = getActiveLocale() === 'en' ? MONTHS_LONG_EN : MONTHS_LONG_ES
+  return names[m - 1]
 }
 
 export function formatMonthShort(ymOrIso: string): string {
   const m = Number(ymOrIso.slice(5, 7))
-  return MONTHS[m - 1]
+  const names = getActiveLocale() === 'en' ? MONTHS_EN : MONTHS_ES
+  return names[m - 1]
 }
 
 export function daysInclusive(start: string, end: string): number {

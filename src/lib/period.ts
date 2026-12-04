@@ -15,6 +15,7 @@ import {
   startOfWeek,
 } from './dates.ts'
 import type { PeriodMode, PeriodState } from './types.ts'
+import { t } from './i18n.ts'
 import { cap } from './text.ts'
 
 export interface ResolvedPeriod {
@@ -64,7 +65,7 @@ export function resolvePeriod(state: PeriodState): ResolvedPeriod {
       prevStart: addDays(start, -7),
       prevEnd: addDays(end, -7),
       label: formatSpan(start, end),
-      title: 'Semana',
+      title: t('period.weekTitle'),
       detail: formatSpan(start, end),
     }
   }
@@ -80,7 +81,7 @@ export function resolvePeriod(state: PeriodState): ResolvedPeriod {
       prevStart: addDays(from, -days),
       prevEnd: addDays(from, -1),
       label: formatSpan(from, to),
-      title: 'Periodo',
+      title: t('period.rangeTitle'),
       detail: formatSpan(from, to),
     }
   }

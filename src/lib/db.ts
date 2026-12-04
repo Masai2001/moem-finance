@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { phraseKey } from './i18n.ts'
 import { migrateRecord } from './migrate.ts'
 import { RETIRED_CATEGORY_IDS, SEED_ACCOUNTS, SEED_CATEGORIES, SEED_RULES, SEED_UNITS } from './seed.ts'
 import { planLearning, ruleSide } from './suggest.ts'
@@ -28,7 +29,7 @@ export class FinanceDB extends Dexie {
   changes!: Table<ChangeLogEntry, number>
 
   constructor() {
-    super('caja')
+    super('moem-finance')
     this.version(1).stores({
       transactions: 'id, date, unitId, categoryId, type, demo',
       photos: 'id, txId',
@@ -88,6 +89,7 @@ export function ensureSeed(): Promise<void> {
 }
 
 async function seedInner(): Promise<void> {
+  await adoptLegacyDatabase()
   const existing = await db.settings.get('seeded')
   if (!existing) {
     const units = await db.units.count()
@@ -108,6 +110,66 @@ async function seedInner(): Promise<void> {
     await db.settings.put({ key: 'seeded', value: '1' })
   }
   if (!(await db.settings.get('catalog-v2'))) await applyCatalogV2()
+  await tagDemoLabels()
+}
+
+async function adoptLegacyDatabase(): Promise<void> {
+  const legacyName = 'caja'
+  if (!(await Dexie.exists(legacyName))) return
+  if ((await db.transactions.count()) > 0 || (await db.units.count()) > 0) return
+  const legacy = new Dexie(legacyName)
+  legacy.version(1).stores({
+    transactions: 'id, date, unitId, categoryId, type, demo',
+    photos: 'id, txId',
+    units: 'id, sort',
+    categories: 'id, type, sort',
+    rules: 'id, source, categoryId',
+    budgets: 'id, month, categoryId',
+    accounts: 'name',
+    settings: 'key',
+    changes: '++seq, at, entity',
+  })
+  legacy.version(2).stores({
+    transactions: 'id, date, unitId, categoryId, type, demo, side',
+  })
+  await legacy.open()
+  const transactions = await legacy.table('transactions').toArray()
+  const photos = await legacy.table('photos').toArray()
+  const units = await legacy.table('units').toArray()
+  const categories = await legacy.table('categories').toArray()
+  const rules = await legacy.table('rules').toArray()
+  const budgets = await legacy.table('budgets').toArray()
+  const accounts = await legacy.table('accounts').toArray()
+  const settings = await legacy.table('settings').toArray()
+  const changes = await legacy.table('changes').toArray()
+  legacy.close()
+  await db.transaction('rw', [db.transactions, db.photos, db.units, db.categories, db.rules, db.budgets, db.accounts, db.settings, db.changes], async () => {
+    if ((await db.transactions.count()) > 0 || (await db.units.count()) > 0) return
+    if (units.length) await db.units.bulkAdd(units)
+    if (categories.length) await db.categories.bulkAdd(categories)
+    if (rules.length) await db.rules.bulkAdd(rules)
+    if (budgets.length) await db.budgets.bulkAdd(budgets)
+    if (accounts.length) await db.accounts.bulkAdd(accounts)
+    if (transactions.length) await db.transactions.bulkAdd(transactions)
+    if (photos.length) await db.photos.bulkAdd(photos)
+    if (settings.length) await db.settings.bulkAdd(settings)
+    if (changes.length) await db.changes.bulkAdd(changes)
+  })
+  if ((await db.transactions.count()) === transactions.length) await Dexie.delete(legacyName)
+}
+
+async function tagDemoLabels(): Promise<void> {
+  const txs = await db.transactions.filter((tx) => tx.demo === 1).toArray()
+  for (const tx of txs) {
+    const labelKey = phraseKey(tx.merchant)
+    const notesKey = tx.notes ? phraseKey(tx.notes) : null
+    if ((labelKey && tx.labelKey !== labelKey) || (notesKey && tx.notesKey !== notesKey)) {
+      await db.transactions.update(tx.id, {
+        labelKey: labelKey ?? tx.labelKey,
+        notesKey: notesKey ?? tx.notesKey,
+      })
+    }
+  }
 }
 
 async function applyCatalogV2(): Promise<void> {
