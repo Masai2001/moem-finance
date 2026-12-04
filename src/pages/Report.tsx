@@ -5,6 +5,7 @@ import { categoryLabel, displayText, sideLabel, t, unitLabel } from '../lib/i18n
 import { formatDay } from '../lib/dates.ts'
 import { formatMoney } from '../lib/money.ts'
 import { buildReport } from '../lib/stats.ts'
+import { BrandLockup } from '../brand.tsx'
 import { go } from '../router.ts'
 
 export function ReportPage() {
@@ -21,7 +22,7 @@ export function ReportPage() {
       <header className="topbar no-print">
         <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/analisis')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           <h1>{report.range.detail}</h1>
         </div>
       </header>
@@ -29,8 +30,10 @@ export function ReportPage() {
         <button className="btn primary block" type="button" onClick={() => window.print()}>{t('report.print')}</button>
         <p className="hint">{t('report.printHint')}</p>
       </div>
-      <section>
-        <p className="eyebrow">{t('report.who')}</p>
+      <section className="report-brand">
+        <BrandLockup size={42} />
+        <p className="brand-tag">Track. Grow. Pro.</p>
+        <p className="muted">Masai Estanga</p>
         <h1>{report.range.detail}</h1>
         <p className="muted">{ambos ? t('side.both') : finance.side === 'personal' ? sideLabel('personal') : unit && finance.unitFilter !== 'todas' ? unitLabel(unit, 'name') : sideLabel('negocio')} · {t('report.count', { count: report.current.count })}</p>
       </section>

@@ -3,6 +3,7 @@ import { useFinance } from '../finance.tsx'
 import { categoryLabel, sideLabel, t, typeLabel } from '../lib/i18n.ts'
 import { deleteRule, restoreSystemRules, saveCategory, saveRule } from '../lib/db.ts'
 import type { CategoryScope, Rule, TxType } from '../lib/types.ts'
+import { BrandLockup } from '../brand.tsx'
 import { go } from '../router.ts'
 
 const empty = { pattern: '', type: 'gasto' as TxType | 'ambos', categoryId: 'materiales', unitId: '' }
@@ -43,7 +44,7 @@ export function RulesPage() {
       <header className="topbar">
         <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/ajustes')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           <h1>{t('rules.title')}</h1>
         </div>
       </header>

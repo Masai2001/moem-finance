@@ -11,7 +11,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 43123 --strictPort",
     "lint": "oxlint",
     "test": "vitest run",
-    "icons": "python3 scripts/make-icons.py"
+    "icons": "node --experimental-strip-types scripts/render-icons.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

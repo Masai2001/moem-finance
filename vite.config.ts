@@ -22,7 +22,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png'],
+      includeAssets: ['favicon-v2.svg', 'favicon-32-v2.png', 'apple-touch-icon-v2.png', 'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png'],
       manifest: {
         name: 'MOEM Finance',
         short_name: 'MOEM Finance',
@@ -30,12 +30,12 @@ export default defineConfig({
         lang: 'en',
         dir: 'ltr',
         display: 'standalone',
-        background_color: '#12382c',
-        theme_color: '#12382c',
+        background_color: '#000000',
+        theme_color: '#000000',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-192-v2.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

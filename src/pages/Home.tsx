@@ -9,6 +9,7 @@ import { filterTransactions, groupByDay, totalsOf } from '../lib/stats.ts'
 import { go } from '../router.ts'
 import type { TxType } from '../lib/types.ts'
 import { Sheet } from '../ui.tsx'
+import { BrandLockup } from '../brand.tsx'
 import { DemoButton } from './DemoButton.tsx'
 import { PeriodBar, SideSwitch, UnitChips } from './PeriodBar.tsx'
 
@@ -59,7 +60,7 @@ export function HomePage() {
     <div className="page">
       <header className="topbar">
         <div>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           {onlyMissing || searching ? <h1>{onlyMissing ? t('home.noProof') : t('home.filters')}</h1> : null}
         </div>
         <button className="icon-btn" type="button" aria-label={t('home.filters')} onClick={() => setFiltersOpen(true)}>

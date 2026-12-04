@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BrandLockup } from '../brand.tsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useFinance } from '../finance.tsx'
 import { categoryLabel, sideLabel, t } from '../lib/i18n.ts'
@@ -17,7 +18,7 @@ export function BudgetsPage() {
     <div className="page">
       <header className="topbar">
         <div>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           <h1>{t('budgets.title')}</h1>
         </div>
       </header>

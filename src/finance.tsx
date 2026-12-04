@@ -4,6 +4,7 @@ import { addPhotoToTransaction, clearTransactions, createTransaction, db, delete
 import { loadDemo } from './lib/demo.ts'
 import { startOfMonth, todayISO } from './lib/dates.ts'
 import type { Account, Budget, Category, PeriodState, PhotoRecord, Rule, Side, ThemeMode, Transaction, TxInput, TxType, Unit } from './lib/types.ts'
+import { BrandSplash } from './brand.tsx'
 import { useI18n } from './i18n.tsx'
 import { categoryLabel, LANG_STORAGE, t, unitLabel } from './lib/i18n.ts'
 import { applyTheme, readTheme } from './theme.ts'
@@ -214,9 +215,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [accounts, budgets, categories, fail, installEvent, lang, notify, period, ready, rules, setSide, setTheme, settings, side, theme, toast, transactions, unitFilter, units])
 
   if (bootError) {
-    return <div className="splash"><div><h1>MOEM Finance</h1><p className="muted">{bootError}</p></div></div>
+    return <div className="splash"><div><BrandSplash /><p className="muted">{bootError}</p></div></div>
   }
-  if (!value) return <div className="splash"><div><p className="eyebrow">MOEM Finance</p><h1>{t('app.opening')}</h1></div></div>
+  if (!value) return <div className="splash"><div><BrandSplash /><p className="muted">{t('app.opening')}</p></div></div>
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>
 }
 

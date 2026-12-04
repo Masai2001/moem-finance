@@ -16,7 +16,7 @@ export function readTheme(): ThemeMode {
 export function applyTheme(mode: ThemeMode): void {
   const dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#10130f' : '#e7e2d8')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#e7e2d8')
   localStorage.setItem(THEME_KEY, mode)
   localStorage.removeItem('caja-theme')
   void db.settings.put({ key: 'theme', value: mode }).catch(() => undefined)

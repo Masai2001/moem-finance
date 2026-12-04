@@ -14,6 +14,7 @@ import { RulesPage } from './pages/Rules.tsx'
 import { SettingsPage } from './pages/Settings.tsx'
 import { UnitsPage } from './pages/Units.tsx'
 import { useRoute, type Route } from './router.ts'
+import { BrandSplash } from './brand.tsx'
 import { cx } from './lib/text.ts'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -56,7 +57,7 @@ function LanguageGate() {
   if (!needsChoice) return null
   return (
     <div className="lang-gate" data-testid="lang-gate">
-      <p className="eyebrow">MOEM Finance</p>
+      <BrandSplash />
       <h1>{t('lang.choose')}</h1>
       <p className="muted">{t('lang.hint')}</p>
       <div className="seg" role="group" aria-label={t('lang.label')}>

@@ -4,6 +4,7 @@ import { sideLabel, t } from '../lib/i18n.ts'
 import { buildBackup, importBackup } from '../lib/backup.ts'
 import { deliverFile, type Delivery } from '../lib/download.ts'
 import { go } from '../router.ts'
+import { BrandLockup } from '../brand.tsx'
 import { Dialog, FileLink } from '../ui.tsx'
 
 export function BackupPage() {
@@ -31,7 +32,7 @@ export function BackupPage() {
       <header className="topbar">
         <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/ajustes')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           <h1>{t('backup.title')}</h1>
         </div>
       </header>

@@ -9,6 +9,7 @@ import { formatMoney } from '../lib/money.ts'
 import { buildReport } from '../lib/stats.ts'
 import { go } from '../router.ts'
 import { FileLink } from '../ui.tsx'
+import { BrandLockup } from '../brand.tsx'
 import { PeriodBar, SideSwitch, UnitChips } from './PeriodBar.tsx'
 
 function CompareCard({ title, report, showUnits }: { title: string; report: ReturnType<typeof buildReport>; showUnits?: boolean }) {
@@ -66,7 +67,7 @@ export function AnalysisPage() {
   return (
     <div className="page">
       <header className="topbar">
-        <p className="eyebrow">MOEM Finance</p>
+        <BrandLockup />
       </header>
       <div className="stack">
         <SideSwitch value={finance.side} onChange={(next) => { setComparar(false); finance.setSide(next) }} />

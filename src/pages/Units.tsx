@@ -4,6 +4,7 @@ import { sideLabel, t, unitLabel } from '../lib/i18n.ts'
 import { saveUnit } from '../lib/db.ts'
 import { UNIT_COLORS } from '../lib/seed.ts'
 import type { Unit } from '../lib/types.ts'
+import { BrandLockup } from '../brand.tsx'
 import { go } from '../router.ts'
 
 export function UnitsPage() {
@@ -50,7 +51,7 @@ export function UnitsPage() {
       <header className="topbar">
         <button className="back" type="button" aria-label={t('common.back')} onClick={() => go('/ajustes')}>←</button>
         <div style={{ flex: 1 }}>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           <h1>{t('units.title')}</h1>
         </div>
       </header>

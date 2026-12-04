@@ -7,6 +7,7 @@ import type { ThemeMode } from '../lib/types.ts'
 import { isStandalone } from '../theme.ts'
 import { cx } from '../lib/text.ts'
 import { Dialog } from '../ui.tsx'
+import { BrandLockup } from '../brand.tsx'
 import { DemoButton } from './DemoButton.tsx'
 
 export function SettingsPage() {
@@ -29,7 +30,7 @@ export function SettingsPage() {
     <div className="page">
       <header className="topbar">
         <div>
-          <p className="eyebrow">MOEM Finance</p>
+          <BrandLockup />
           <h1>{t('nav.more')}</h1>
         </div>
       </header>
