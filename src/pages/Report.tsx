@@ -7,9 +7,10 @@ import { go } from '../router.ts'
 
 export function ReportPage() {
   const finance = useFinance()
+  const ambos = location.hash.includes('ambos=1')
   const report = useMemo(
-    () => buildReport(finance.transactions, finance.categories, finance.units, finance.period, finance.unitFilter),
-    [finance.categories, finance.period, finance.transactions, finance.unitFilter, finance.units],
+    () => buildReport(finance.transactions, finance.categories, finance.units, finance.period, ambos || finance.side === 'personal' ? 'todas' : finance.unitFilter, ambos ? 'todas' : finance.side),
+    [ambos, finance.categories, finance.period, finance.side, finance.transactions, finance.unitFilter, finance.units],
   )
   const unit = finance.unitOf(finance.unitFilter)
   return (
@@ -28,7 +29,7 @@ export function ReportPage() {
       <section>
         <p className="eyebrow">MOEM Finance · Masai Estanga</p>
         <h1>{report.range.detail}</h1>
-        <p className="muted">{unit ? unit.name : 'Todas las unidades'} · {report.current.count} movimientos</p>
+        <p className="muted">{ambos ? 'Personal y Negocio' : finance.side === 'personal' ? 'Personal' : unit && finance.unitFilter !== 'todas' ? unit.name : 'Negocio'} · {report.current.count} movimientos</p>
       </section>
       <section className="summary">
         <div><span className="lbl">Ingresos</span><span className="money income">{formatMoney(report.current.income)}</span></div>
@@ -64,7 +65,7 @@ export function ReportPage() {
             {report.items.slice().sort((a, b) => a.date.localeCompare(b.date)).map((tx) => (
               <tr key={tx.id}>
                 <td>{formatDay(tx.date)}</td>
-                <td>{tx.merchant || 'Sin nombre'} · {finance.categoryName(tx.categoryId)}{tx.photoCount === 0 ? ' · Sin comprobante' : ''}</td>
+                <td>{tx.side === 'negocio' ? 'Negocio' : 'Personal'} · {tx.merchant || 'Sin nombre'} · {finance.categoryName(tx.categoryId)}{tx.photoCount === 0 ? ' · Sin comprobante' : ''}</td>
                 <td className="num">{tx.type === 'gasto' ? '−' : '+'}{formatMoney(tx.amountCents)}</td>
               </tr>
             ))}

@@ -1,7 +1,16 @@
 import { db } from './db.ts'
 import { addDays, formatDay, monthKey, shiftMonth, startOfMonth, todayISO, usDate } from './dates.ts'
 import { formatMoney } from './money.ts'
-import type { TxType } from './types.ts'
+import { migrateRecord } from './migrate.ts'
+import type { Side, TxType } from './types.ts'
+
+function place(spec: DemoSpec): { side: Side; unitId: string | null; categoryId: string } {
+  const migrated = migrateRecord({ unitId: spec.unitId, categoryId: spec.categoryId })
+  let categoryId = migrated.categoryId
+  if (spec.categoryId === 'publicidad' && /angi/i.test(spec.merchant)) categoryId = 'comisiones'
+  if (spec.categoryId === 'reembolsos' && migrated.side === 'negocio') categoryId = 'otros-ingreso-negocio'
+  return { side: migrated.side, unitId: migrated.unitId, categoryId }
+}
 
 interface DemoSpec {
   type: TxType
@@ -128,6 +137,9 @@ export function buildDemo(today = todayISO()): DemoSpec[] {
     { type: 'ingreso', amountCents: 18000, merchant: 'Zelle · Mario Díaz', categoryId: 'trabajos', unitId: 'handyman', date: day(1), account: 'Zelle', notes: 'Instalar ventilador', photo: true },
     { type: 'gasto', amountCents: 3850, merchant: 'Shell', categoryId: 'gasolina', unitId: 'handyman', date: day(2), account: 'Navy Federal', notes: '', photo: true },
     { type: 'gasto', amountCents: 1480, merchant: 'Chipotle', categoryId: 'comida', unitId: 'personal', date: day(2), account: 'Citi', notes: '', photo: false },
+    { type: 'gasto', amountCents: 3600, merchant: 'Shell', categoryId: 'gasolina-personal', unitId: 'personal', date: day(3), account: 'Varo', notes: 'Ida al supermercado', photo: false },
+    { type: 'ingreso', amountCents: 8000, merchant: 'Zelle · familia', categoryId: 'transferencia', unitId: 'personal', date: day(6), account: 'Zelle', notes: '', photo: true },
+    { type: 'ingreso', amountCents: 240000, merchant: 'Nómina', categoryId: 'salario', unitId: 'personal', date: day(15), account: 'Navy Federal', notes: '', photo: true },
     { type: 'gasto', amountCents: 7900, merchant: 'Angi', categoryId: 'publicidad', unitId: 'handyman', date: day(3), account: 'Citi', notes: 'Leads de la semana', photo: true },
     { type: 'gasto', amountCents: 999, merchant: 'CapCut', categoryId: 'software', unitId: 'tiktok', date: day(3), account: 'Varo', notes: '', photo: true },
     { type: 'gasto', amountCents: 12450, merchant: "Lowe's", categoryId: 'materiales', unitId: 'handyman', date: day(4), account: 'Citi', notes: 'Madera para deck', photo: true },
@@ -170,14 +182,16 @@ export async function loadDemo(): Promise<number> {
     const id = crypto.randomUUID()
     const createdAt = Date.parse(`${spec.date}T16:00:00Z`) + (specs.length - index)
     const photo = spec.photo ? await makeProof(spec) : null
+    const placed = place(spec)
     await db.transaction('rw', db.transactions, db.photos, async () => {
       await db.transactions.add({
         id,
         type: spec.type,
         amountCents: spec.amountCents,
         merchant: spec.merchant,
-        categoryId: spec.categoryId,
-        unitId: spec.unitId,
+        categoryId: placed.categoryId,
+        side: placed.side,
+        unitId: placed.unitId,
         date: spec.date,
         account: spec.account,
         notes: spec.notes,

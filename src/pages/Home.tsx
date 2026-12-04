@@ -9,7 +9,7 @@ import { go } from '../router.ts'
 import type { TxType } from '../lib/types.ts'
 import { Sheet } from '../ui.tsx'
 import { DemoButton } from './DemoButton.tsx'
-import { PeriodBar, UnitChips } from './PeriodBar.tsx'
+import { PeriodBar, SideSwitch, UnitChips } from './PeriodBar.tsx'
 
 export function HomePage() {
   const finance = useFinance()
@@ -21,12 +21,13 @@ export function HomePage() {
   const [onlyMissing, setOnlyMissing] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const range = resolvePeriod(finance.period)
-  const missingCount = finance.transactions.filter((tx) => tx.photoCount === 0).length
+  const missingCount = finance.transactions.filter((tx) => tx.photoCount === 0 && tx.side === finance.side).length
   const searching = query.trim().length > 0
   const visible = useMemo(() => filterTransactions(finance.transactions, {
     start: onlyMissing || searching ? null : range.start,
     end: onlyMissing || searching ? null : range.end,
-    unitId: finance.unitFilter,
+    side: finance.side,
+    unitId: finance.side === 'negocio' ? finance.unitFilter : 'todas',
     type,
     categoryId,
     account,
@@ -34,7 +35,20 @@ export function HomePage() {
     q: query,
     categories: finance.categories,
     units: finance.units,
-  }), [account, categoryId, finance.categories, finance.transactions, finance.unitFilter, finance.units, onlyMissing, proof, query, range.end, range.start, searching, type])
+  }), [account, categoryId, finance.categories, finance.side, finance.transactions, finance.unitFilter, finance.units, onlyMissing, proof, query, range.end, range.start, searching, type])
+  const general = useMemo(() => totalsOf(filterTransactions(finance.transactions, {
+    start: onlyMissing || searching ? null : range.start,
+    end: onlyMissing || searching ? null : range.end,
+    side: 'todas',
+    unitId: 'todas',
+    type: 'todos',
+    categoryId: 'todas',
+    account: 'todas',
+    proof: 'todos',
+    q: '',
+    categories: finance.categories,
+    units: finance.units,
+  })), [finance.categories, finance.transactions, finance.units, onlyMissing, range.end, range.start, searching])
   const totals = totalsOf(visible)
   const groups = groupByDay(visible)
   const filterCount = [type !== 'todos', categoryId !== 'todas', account !== 'todas', proof !== 'todos'].filter(Boolean).length
@@ -51,13 +65,15 @@ export function HomePage() {
           <SlidersHorizontal />
         </button>
       </header>
+      <SideSwitch value={finance.side} onChange={finance.setSide} />
       {!onlyMissing && !searching ? <PeriodBar period={finance.period} onChange={finance.setPeriod} /> : null}
-      <UnitChips units={finance.units} value={finance.unitFilter} onChange={finance.setUnitFilter} />
+      {finance.side === 'negocio' ? <UnitChips units={finance.activeUnits} value={finance.unitFilter} onChange={finance.setUnitFilter} /> : null}
       <section className="summary" aria-label="Resumen">
         <div><span className="lbl">Ingresos</span><span className="money income">{formatMoney(totals.income)}</span></div>
         <div><span className="lbl">Gastos</span><span className="money expense">{formatMoney(totals.expense)}</span></div>
         <div className="net"><span className="lbl">Balance</span><span className="money">{formatMoney(totals.net)}</span></div>
       </section>
+      <p className="muted">Total general: ingresos {formatMoney(general.income)} · gastos {formatMoney(general.expense)} · balance {formatMoney(general.net)}</p>
       <input className="field" data-testid="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar comercio, nota o cuenta" />
       {searching ? <p className="muted">La búsqueda mira todos los meses.</p> : null}
       {missingCount > 0 && !onlyMissing ? (
@@ -70,6 +86,9 @@ export function HomePage() {
           <span>Solo faltan fotos</span>
           <button className="btn" type="button" onClick={() => setOnlyMissing(false)}>Volver</button>
         </div>
+      ) : null}
+      {finance.transactions.filter((tx) => tx.side === finance.side).length === 0 && finance.transactions.length > 0 && !searching && !onlyMissing ? (
+        <p className="muted">Todavía no hay movimientos de {finance.side === 'negocio' ? 'Negocio' : 'Personal'}.</p>
       ) : null}
       {finance.transactions.length === 0 ? (
         <div className="card">
@@ -98,7 +117,7 @@ export function HomePage() {
                 <button key={tx.id} className="tx" type="button" data-testid="tx-row" onClick={() => go(`/m/${tx.id}`)}>
                   <span className="tx-main">
                     <span className="tx-merchant">{tx.merchant || 'Sin nombre'}</span>
-                    <span className="tx-meta">{finance.categoryName(tx.categoryId)} · {unit?.shortName ?? 'Unidad'}{tx.account ? ` · ${tx.account}` : ''}</span>
+                    <span className="tx-meta">{finance.categoryName(tx.categoryId)} · {tx.side === 'negocio' ? (unit?.shortName ?? 'Negocio') : 'Personal'}{tx.account ? ` · ${tx.account}` : ''}</span>
                     {tx.photoCount === 0 ? <span className="missing">Sin comprobante</span> : <span className="tx-meta">{tx.photoCount === 1 ? '1 foto' : `${tx.photoCount} fotos`}</span>}
                   </span>
                   <span className={tx.type === 'ingreso' ? 'money income' : 'money expense'}>

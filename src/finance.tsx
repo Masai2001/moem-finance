@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { addPhotoToTransaction, clearTransactions, createTransaction, db, deleteTransaction, ensureSeed, holdStorage, isQuotaError, updateTransaction } from './lib/db.ts'
 import { loadDemo } from './lib/demo.ts'
 import { startOfMonth, todayISO } from './lib/dates.ts'
-import type { Account, Budget, Category, PeriodState, PhotoRecord, Rule, ThemeMode, Transaction, TxInput, TxType, Unit } from './lib/types.ts'
+import type { Account, Budget, Category, PeriodState, PhotoRecord, Rule, Side, ThemeMode, Transaction, TxInput, TxType, Unit } from './lib/types.ts'
 import { applyTheme, readTheme } from './theme.ts'
 
 interface InstallPrompt extends Event {
@@ -19,6 +19,8 @@ export interface FinanceValue {
   budgets: Budget[]
   accounts: Account[]
   activeUnits: Unit[]
+  side: Side
+  setSide: (side: Side) => void
   period: PeriodState
   setPeriod: (period: PeriodState) => void
   unitFilter: string
@@ -33,7 +35,7 @@ export interface FinanceValue {
   lastType: TxType
   lastAccount: string
   categoryName: (id: string) => string
-  unitOf: (id: string) => Unit | undefined
+  unitOf: (id: string | null | undefined) => Unit | undefined
   saveNew: (input: TxInput, photos: Blob[]) => Promise<string>
   saveEdit: (id: string, input: TxInput, add: Blob[], removeIds: string[]) => Promise<void>
   removeTx: (id: string) => Promise<void>
@@ -57,6 +59,14 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const today = todayISO()
   const [period, setPeriod] = useState<PeriodState>({ mode: 'mes', anchor: today, from: startOfMonth(today), to: today })
   const [unitFilter, setUnitFilter] = useState('todas')
+  const [side, setSideState] = useState<Side>(() => (localStorage.getItem('moem-finance-side') === 'negocio' ? 'negocio' : 'personal'))
+  const sideApplied = useRef(false)
+
+  const setSide = useCallback((next: Side) => {
+    setSideState(next)
+    localStorage.setItem('moem-finance-side', next)
+    void db.settings.put({ key: 'side', value: next })
+  }, [])
 
   useEffect(() => {
     ensureSeed().then(() => setReady(true)).catch(() => setBootError('No pude abrir los datos de este navegador. Si estás en modo privado, ábrela en una pestaña normal.'))
@@ -90,6 +100,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, [ready])
   const settings = useLiveQuery(async () => (ready ? db.settings.toArray() : null), [ready])
 
+  useEffect(() => {
+    if (!settings || sideApplied.current) return
+    sideApplied.current = true
+    const stored = settings.find((item) => item.key === 'side')?.value
+    if (stored === 'personal' || stored === 'negocio') {
+      setSideState(stored)
+      localStorage.setItem('moem-finance-side', stored)
+    }
+  }, [settings])
+
   const notify = useCallback((message: string) => {
     setToast(message)
     window.setTimeout(() => setToast((current) => (current === message ? null : current)), 2600)
@@ -116,7 +136,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       rules,
       budgets,
       accounts,
-      activeUnits: units.filter((unit) => unit.archived === 0),
+      activeUnits: units.filter((unit) => unit.archived === 0 && unit.kind === 'negocio'),
+      side,
+      setSide,
       period,
       setPeriod,
       unitFilter,
@@ -131,11 +153,11 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         await installEvent.prompt()
         setInstallEvent(null)
       },
-      lastUnitId: setting('lastUnitId') || 'personal',
+      lastUnitId: setting('lastUnitId') && setting('lastUnitId') !== 'personal' ? setting('lastUnitId') : 'handyman',
       lastType,
       lastAccount: setting('lastAccount'),
       categoryName: (id: string) => categories.find((category) => category.id === id)?.name ?? 'Sin categoría',
-      unitOf: (id: string) => units.find((unit) => unit.id === id),
+      unitOf: (id: string | null | undefined) => (id ? units.find((unit) => unit.id === id) : undefined),
       saveNew: async (input, photos) => {
         try {
           const id = await createTransaction(input, photos)
@@ -182,7 +204,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         }
       },
     }
-  }, [accounts, budgets, categories, fail, installEvent, notify, period, ready, rules, setTheme, settings, theme, toast, transactions, unitFilter, units])
+  }, [accounts, budgets, categories, fail, installEvent, notify, period, ready, rules, setSide, setTheme, settings, side, theme, toast, transactions, unitFilter, units])
 
   if (bootError) {
     return <div className="splash"><div><h1>MOEM Finance</h1><p className="muted">{bootError}</p></div></div>

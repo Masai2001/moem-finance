@@ -6,17 +6,21 @@ import type { Rule } from './types.ts'
 describe('categorías', () => {
   it('manda Home Depot, Lowe\'s, gasolineras y Publix a su lugar', () => {
     expect(suggest('Home Depot #4521', 'gasto', SEED_RULES)?.categoryId).toBe('materiales')
+    expect(suggest('Home Depot #4521', 'gasto', SEED_RULES)?.side).toBe('negocio')
+    expect(suggest('Home Depot', 'gasto', SEED_RULES, undefined, 'personal')).toBeNull()
+    expect(suggest('Publix', 'gasto', SEED_RULES, undefined, 'negocio')).toBeNull()
     expect(suggest("Lowe's", 'gasto', SEED_RULES)?.unitId).toBe('handyman')
     expect(suggest('Wawa', 'gasto', SEED_RULES)?.categoryId).toBe('gasolina')
     expect(suggest('RaceTrac', 'gasto', SEED_RULES)?.categoryId).toBe('gasolina')
     expect(suggest('RaceTrap', 'gasto', SEED_RULES)?.categoryId).toBe('gasolina')
     expect(suggest('Shell', 'gasto', SEED_RULES)?.categoryId).toBe('gasolina')
     expect(suggest('Publix', 'gasto', SEED_RULES)?.categoryId).toBe('supermercado')
-    expect(suggest('Walmart Supercenter', 'gasto', SEED_RULES)?.unitId).toBe('personal')
+    expect(suggest('Walmart Supercenter', 'gasto', SEED_RULES)?.side).toBe('personal')
+    expect(suggest('Walmart Supercenter', 'gasto', SEED_RULES)?.unitId).toBeNull()
     expect(suggest('Uber Eats', 'gasto', SEED_RULES)?.categoryId).toBe('comida')
     expect(suggest('Uber', 'gasto', SEED_RULES)?.categoryId).toBe('transporte')
     expect(suggest('CapCut Pro', 'gasto', SEED_RULES)?.unitId).toBe('tiktok')
-    expect(suggest('Angi Leads', 'gasto', SEED_RULES)?.categoryId).toBe('publicidad')
+    expect(suggest('Angi Leads', 'gasto', SEED_RULES)?.categoryId).toBe('comisiones')
   })
 
   it('aprende solo cuando corriges', () => {

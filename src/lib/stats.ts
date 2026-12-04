@@ -1,7 +1,7 @@
 import { addDays, eachDate, endOfMonth, formatDayShort, formatMonthShort, monthKey, startOfMonth, startOfWeek } from './dates.ts'
 import { resolvePeriod, sixMonthKeys, type ResolvedPeriod } from './period.ts'
 import { normalize } from './text.ts'
-import type { Category, PeriodState, Transaction, TxType, Unit } from './types.ts'
+import type { Category, PeriodState, Side, Transaction, TxType, Unit } from './types.ts'
 
 export const BAR_COLORS = ['#1f7a5c', '#c46b2c', '#2f6f8f', '#8d3d32', '#6b5b95', '#3f7d4e', '#b0893e', '#4d6a5b', '#a34b6b', '#3d5a80']
 
@@ -56,6 +56,7 @@ export interface Report {
 export interface ListQuery {
   start: string | null
   end: string | null
+  side: Side | 'todas'
   unitId: string
   type: 'todos' | TxType
   categoryId: string
@@ -83,8 +84,8 @@ export function totalsOf(txs: Transaction[]): Totals {
   return { income, expense, net: income - expense, count: txs.length }
 }
 
-function pick(txs: Transaction[], start: string, end: string, unitId: string): Transaction[] {
-  return txs.filter((tx) => tx.date >= start && tx.date <= end && (unitId === 'todas' || tx.unitId === unitId))
+function pick(txs: Transaction[], start: string, end: string, side: Side | 'todas', unitId: string): Transaction[] {
+  return txs.filter((tx) => tx.date >= start && tx.date <= end && (side === 'todas' || tx.side === side) && (unitId === 'todas' || tx.unitId === unitId))
 }
 
 function categoriesOf(txs: Transaction[], categories: Category[], type: TxType): CatRow[] {
@@ -100,9 +101,9 @@ function categoriesOf(txs: Transaction[], categories: Category[], type: TxType):
     .sort((a, b) => b.cents - a.cents)
 }
 
-function points(txs: Transaction[], keys: { key: string; label: string; start: string; end: string }[], unitId: string): TrendPoint[] {
+function points(txs: Transaction[], keys: { key: string; label: string; start: string; end: string }[], side: Side | 'todas', unitId: string): TrendPoint[] {
   return keys.map((bucket) => {
-    const totals = totalsOf(pick(txs, bucket.start, bucket.end, unitId))
+    const totals = totalsOf(pick(txs, bucket.start, bucket.end, side, unitId))
     return { key: bucket.key, label: bucket.label, income: totals.income, expense: totals.expense }
   })
 }
@@ -127,9 +128,9 @@ function unitRows(items: Transaction[], units: Unit[]): UnitRow[] {
     })
 }
 
-export function buildReport(txs: Transaction[], categories: Category[], units: Unit[], period: PeriodState, unitId: string): Report {
+export function buildReport(txs: Transaction[], categories: Category[], units: Unit[], period: PeriodState, unitId: string, side: Side | 'todas' = 'todas'): Report {
   const range = resolvePeriod(period)
-  const items = pick(txs, range.start, range.end, unitId)
+  const items = pick(txs, range.start, range.end, side, unitId)
   const rows = unitRows(items, units)
   let trendKeys: { key: string; label: string; start: string; end: string }[] = []
   let trendTitle = 'Tendencia'
@@ -190,7 +191,7 @@ export function buildReport(txs: Transaction[], categories: Category[], units: U
   return {
     range,
     current: totalsOf(items),
-    previous: totalsOf(pick(txs, range.prevStart, range.prevEnd, unitId)),
+    previous: totalsOf(pick(txs, range.prevStart, range.prevEnd, side, unitId)),
     items,
     expenseCategories: categoriesOf(items, categories, 'gasto'),
     incomeCategories: categoriesOf(items, categories, 'ingreso'),
@@ -198,9 +199,9 @@ export function buildReport(txs: Transaction[], categories: Category[], units: U
     pnl: rows.filter((row) => row.kind === 'negocio'),
     personalExpense: rows.filter((row) => row.kind === 'personal').reduce((sum, row) => sum + row.expense, 0),
     merchants: [...merchantMap.values()].sort((a, b) => b.cents - a.cents).slice(0, 5),
-    trend: points(txs, trendKeys, unitId),
+    trend: points(txs, trendKeys, side, unitId),
     trendTitle,
-    sixMonths: six ? points(txs, six, unitId) : null,
+    sixMonths: six ? points(txs, six, side, unitId) : null,
   }
 }
 
@@ -211,6 +212,7 @@ export function filterTransactions(txs: Transaction[], query: ListQuery): Transa
   return txs.filter((tx) => {
     if (query.start && tx.date < query.start) return false
     if (query.end && tx.date > query.end) return false
+    if (query.side !== 'todas' && tx.side !== query.side) return false
     if (query.unitId !== 'todas' && tx.unitId !== query.unitId) return false
     if (query.type !== 'todos' && tx.type !== query.type) return false
     if (query.categoryId !== 'todas' && tx.categoryId !== query.categoryId) return false
@@ -218,7 +220,7 @@ export function filterTransactions(txs: Transaction[], query: ListQuery): Transa
     if (query.proof === 'con' && tx.photoCount === 0) return false
     if (query.proof === 'sin' && tx.photoCount > 0) return false
     if (!q) return true
-    const haystack = normalize(`${tx.merchant} ${tx.notes} ${tx.account} ${categoryNames.get(tx.categoryId) ?? ''} ${unitNames.get(tx.unitId) ?? ''}`)
+    const haystack = normalize(`${tx.merchant} ${tx.notes} ${tx.account} ${categoryNames.get(tx.categoryId) ?? ''} ${tx.unitId ? (unitNames.get(tx.unitId) ?? '') : ''}`)
     return haystack.includes(q)
   })
 }

@@ -2,7 +2,7 @@
 
 Registro de gastos e ingresos para Masai Estanga. La interfaz está en español. Cada movimiento puede llevar la foto del recibo, ticket o captura (Zelle, banco). Los datos viven en el teléfono: no hay cuenta ni servidor.
 
-Unidades: **Personal**, **Negocio: Handyman (Moem Fix Pro / Angi)** y **Negocio: TikTok Agency**. Se pueden renombrar o agregar otras. Moneda USD. Fechas en `America/New_York`, por ejemplo `28 nov 2026`.
+Arriba hay un interruptor grande **Personal** (azul) o **Negocio** (verde). Cada movimiento es de un solo lado. En Negocio también eliges la unidad: **Handyman (Moem Fix Pro / Angi)** o **TikTok Agency**. Se pueden renombrar o agregar otras. El lado elegido se recuerda. En Análisis, **Comparar** pone los dos lados juntos. Moneda USD. Fechas en `America/New_York`, por ejemplo `28 nov 2026`.
 
 El sitio público va en [https://masai2001.github.io/moem-finance/](https://masai2001.github.io/moem-finance/). Por eso Vite usa `base: '/moem-finance/'`. El manifiesto, el service worker y los iconos salen bajo esa ruta.
 

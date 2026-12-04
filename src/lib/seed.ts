@@ -1,35 +1,42 @@
-import type { Account, Category, Rule, Unit } from './types.ts'
+import type { Account, Category, Rule, Side, Unit } from './types.ts'
 
 export const SEED_UNITS: Unit[] = [
-  { id: 'personal', name: 'Personal', shortName: 'Personal', kind: 'personal', color: '#1f7a5c', archived: 0, sort: 0 },
-  { id: 'handyman', name: 'Negocio: Handyman (Moem Fix Pro / Angi)', shortName: 'Handyman', kind: 'negocio', color: '#c46b2c', archived: 0, sort: 1 },
-  { id: 'tiktok', name: 'Negocio: TikTok Agency', shortName: 'TikTok', kind: 'negocio', color: '#7c5cbf', archived: 0, sort: 2 },
+  { id: 'handyman', name: 'Handyman (Moem Fix Pro / Angi)', shortName: 'Handyman', kind: 'negocio', color: '#c46b2c', archived: 0, sort: 0 },
+  { id: 'tiktok', name: 'TikTok Agency', shortName: 'TikTok', kind: 'negocio', color: '#7c5cbf', archived: 0, sort: 1 },
 ]
 
 export const SEED_CATEGORIES: Category[] = [
   { id: 'comida', name: 'Comida', type: 'gasto', scope: 'personal', archived: 0, sort: 0 },
   { id: 'supermercado', name: 'Supermercado', type: 'gasto', scope: 'personal', archived: 0, sort: 1 },
-  { id: 'vivienda', name: 'Vivienda/Renta', type: 'gasto', scope: 'personal', archived: 0, sort: 2 },
+  { id: 'vivienda', name: 'Renta/Vivienda', type: 'gasto', scope: 'personal', archived: 0, sort: 2 },
   { id: 'servicios', name: 'Servicios', type: 'gasto', scope: 'personal', archived: 0, sort: 3 },
-  { id: 'transporte', name: 'Transporte', type: 'gasto', scope: 'personal', archived: 0, sort: 4 },
-  { id: 'salud', name: 'Salud', type: 'gasto', scope: 'personal', archived: 0, sort: 5 },
-  { id: 'entretenimiento', name: 'Entretenimiento', type: 'gasto', scope: 'personal', archived: 0, sort: 6 },
-  { id: 'ropa', name: 'Ropa', type: 'gasto', scope: 'personal', archived: 0, sort: 7 },
-  { id: 'deudas', name: 'Deudas/Tarjetas', type: 'gasto', scope: 'personal', archived: 0, sort: 8 },
-  { id: 'otros-personal', name: 'Otros', type: 'gasto', scope: 'personal', archived: 0, sort: 9 },
+  { id: 'gasolina-personal', name: 'Gasolina personal', type: 'gasto', scope: 'personal', archived: 0, sort: 4 },
+  { id: 'transporte', name: 'Transporte', type: 'gasto', scope: 'personal', archived: 0, sort: 5 },
+  { id: 'salud', name: 'Salud', type: 'gasto', scope: 'personal', archived: 0, sort: 6 },
+  { id: 'entretenimiento', name: 'Entretenimiento', type: 'gasto', scope: 'personal', archived: 0, sort: 7 },
+  { id: 'ropa', name: 'Ropa', type: 'gasto', scope: 'personal', archived: 0, sort: 8 },
+  { id: 'suscripciones', name: 'Suscripciones', type: 'gasto', scope: 'personal', archived: 0, sort: 9 },
+  { id: 'deudas', name: 'Deudas/Tarjetas', type: 'gasto', scope: 'personal', archived: 0, sort: 10 },
+  { id: 'otros-personal', name: 'Otros', type: 'gasto', scope: 'personal', archived: 0, sort: 11 },
+  { id: 'salario', name: 'Salario/Payroll', type: 'ingreso', scope: 'personal', archived: 0, sort: 0 },
+  { id: 'transferencia', name: 'Transferencia recibida', type: 'ingreso', scope: 'personal', archived: 0, sort: 1 },
+  { id: 'reembolsos', name: 'Reembolso', type: 'ingreso', scope: 'personal', archived: 0, sort: 2 },
+  { id: 'otros-ingreso-personal', name: 'Otros', type: 'ingreso', scope: 'personal', archived: 0, sort: 3 },
   { id: 'materiales', name: 'Materiales', type: 'gasto', scope: 'negocio', archived: 0, sort: 0 },
   { id: 'herramientas', name: 'Herramientas', type: 'gasto', scope: 'negocio', archived: 0, sort: 1 },
-  { id: 'gasolina', name: 'Gasolina/Transporte', type: 'gasto', scope: 'negocio', archived: 0, sort: 2 },
+  { id: 'gasolina', name: 'Gasolina/Millaje', type: 'gasto', scope: 'negocio', archived: 0, sort: 2 },
   { id: 'seguro', name: 'Seguro', type: 'gasto', scope: 'negocio', archived: 0, sort: 3 },
-  { id: 'publicidad', name: 'Publicidad', type: 'gasto', scope: 'negocio', archived: 0, sort: 4 },
-  { id: 'comida-trabajo', name: 'Comida en trabajo', type: 'gasto', scope: 'negocio', archived: 0, sort: 5 },
-  { id: 'software', name: 'Software/Suscripciones', type: 'gasto', scope: 'negocio', archived: 0, sort: 6 },
-  { id: 'creadores', name: 'Creadores/Colaboradores', type: 'gasto', scope: 'negocio', archived: 0, sort: 7 },
-  { id: 'otros-negocio', name: 'Otros', type: 'gasto', scope: 'negocio', archived: 0, sort: 8 },
-  { id: 'trabajos', name: 'Trabajos/Clientes', type: 'ingreso', scope: 'ambos', archived: 0, sort: 0 },
-  { id: 'salario', name: 'Salario/Payroll', type: 'ingreso', scope: 'ambos', archived: 0, sort: 1 },
-  { id: 'reembolsos', name: 'Reembolsos', type: 'ingreso', scope: 'ambos', archived: 0, sort: 2 },
-  { id: 'otros-ingresos', name: 'Otros ingresos', type: 'ingreso', scope: 'ambos', archived: 0, sort: 3 },
+  { id: 'publicidad', name: 'Publicidad/Marketing', type: 'gasto', scope: 'negocio', archived: 0, sort: 4 },
+  { id: 'software', name: 'Software/Apps', type: 'gasto', scope: 'negocio', archived: 0, sort: 5 },
+  { id: 'comisiones', name: 'Comisiones de plataforma (Angi)', type: 'gasto', scope: 'negocio', archived: 0, sort: 6 },
+  { id: 'subcontratistas', name: 'Subcontratistas', type: 'gasto', scope: 'negocio', archived: 0, sort: 7 },
+  { id: 'comida-trabajo', name: 'Comidas de negocio', type: 'gasto', scope: 'negocio', archived: 0, sort: 8 },
+  { id: 'licencias', name: 'Licencias y permisos', type: 'gasto', scope: 'negocio', archived: 0, sort: 9 },
+  { id: 'otros-negocio', name: 'Otros', type: 'gasto', scope: 'negocio', archived: 0, sort: 10 },
+  { id: 'pago-cliente', name: 'Pago de cliente', type: 'ingreso', scope: 'negocio', archived: 0, sort: 0 },
+  { id: 'pago-angi', name: 'Pago Angi', type: 'ingreso', scope: 'negocio', archived: 0, sort: 1 },
+  { id: 'pago-tiktok', name: 'Pago agencia TikTok', type: 'ingreso', scope: 'negocio', archived: 0, sort: 2 },
+  { id: 'otros-ingreso-negocio', name: 'Otros', type: 'ingreso', scope: 'negocio', archived: 0, sort: 3 },
 ]
 
 const RULES: [string, string, string, string | null, Rule['type']][] = [
@@ -98,7 +105,7 @@ const RULES: [string, string, string, string | null, Rule['type']][] = [
   ['sys-progressive', 'progressive', 'seguro', 'handyman', 'gasto'],
   ['sys-statefarm', 'state farm', 'seguro', 'handyman', 'gasto'],
   ['sys-allstate', 'allstate', 'seguro', 'handyman', 'gasto'],
-  ['sys-angi', 'angi', 'publicidad', 'handyman', 'gasto'],
+  ['sys-angi', 'angi', 'comisiones', 'handyman', 'gasto'],
   ['sys-homeadvisor', 'homeadvisor', 'publicidad', 'handyman', 'gasto'],
   ['sys-thumbtack', 'thumbtack', 'publicidad', 'handyman', 'gasto'],
   ['sys-gads', 'google ads', 'publicidad', 'handyman', 'gasto'],
@@ -123,14 +130,26 @@ const RULES: [string, string, string, string | null, Rule['type']][] = [
   ['sys-reembolso', 'reembolso', 'reembolsos', null, 'ingreso'],
 ]
 
-export const SEED_RULES: Rule[] = RULES.map(([id, pattern, categoryId, unitId, type]) => ({
-  id,
-  pattern,
-  categoryId,
-  unitId,
-  type,
-  source: 'sistema',
-}))
+function ruleSide(unitId: string | null, categoryId: string): Side {
+  if (unitId && unitId !== 'personal') return 'negocio'
+  if (categoryId === 'materiales' || categoryId === 'gasolina' || categoryId === 'comisiones') return 'negocio'
+  return 'personal'
+}
+
+export const SEED_RULES: Rule[] = RULES.map(([id, pattern, categoryId, unitId, type]) => {
+  const side = ruleSide(unitId, categoryId)
+  return {
+    id,
+    pattern,
+    categoryId,
+    unitId: side === 'personal' ? null : unitId,
+    side,
+    type,
+    source: 'sistema' as const,
+  }
+})
+
+export const RETIRED_CATEGORY_IDS = ['creadores', 'trabajos', 'otros-ingresos']
 
 export const SEED_ACCOUNTS: Account[] = ['Citi', 'Navy Federal', 'Varo', 'Schwab', 'Efectivo', 'Zelle'].map((name) => ({
   name,

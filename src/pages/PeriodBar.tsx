@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { todayISO } from '../lib/dates.ts'
 import { goToToday, resolvePeriod, shiftPeriod } from '../lib/period.ts'
 import { cx } from '../lib/text.ts'
-import type { PeriodMode, PeriodState, Unit } from '../lib/types.ts'
+import type { PeriodMode, PeriodState, Side, Unit } from '../lib/types.ts'
 
 const MODES: { id: PeriodMode; label: string }[] = [
   { id: 'dia', label: 'Día' },
@@ -44,6 +44,15 @@ export function PeriodBar({ period, onChange }: { period: PeriodState; onChange:
           </label>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+export function SideSwitch({ value, onChange }: { value: Side; onChange: (side: Side) => void }) {
+  return (
+    <div className="side-switch" role="tablist" aria-label="Lado">
+      <button type="button" data-testid="side-personal" className={cx('personal', value === 'personal' && 'on')} aria-pressed={value === 'personal'} onClick={() => onChange('personal')}>Personal</button>
+      <button type="button" data-testid="side-negocio" className={cx('negocio', value === 'negocio' && 'on')} aria-pressed={value === 'negocio'} onClick={() => onChange('negocio')}>Negocio</button>
     </div>
   )
 }

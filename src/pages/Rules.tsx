@@ -27,6 +27,7 @@ export function RulesPage() {
       pattern,
       categoryId: draft.categoryId,
       unitId: draft.unitId || null,
+      side: draft.unitId ? 'negocio' : 'personal',
       type: draft.type,
       source: editing && finance.rules.find((item) => item.id === editing)?.source === 'sistema' ? 'sistema' : 'usuario',
     }

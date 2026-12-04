@@ -11,10 +11,10 @@ export function BackupPage() {
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<File | null>(null)
 
-  async function exportZip() {
+  async function exportZip(onlySide: boolean) {
     setBusy(true)
     try {
-      const backup = await buildBackup()
+      const backup = await buildBackup(onlySide ? finance.side : null)
       const delivery = await deliverFile(backup.blob, backup.filename, 'application/zip')
       if (delivery.kind === 'link') setFile(delivery)
       else finance.notify('Respaldo listo para compartir.')
@@ -35,8 +35,11 @@ export function BackupPage() {
         </div>
       </header>
       <p>El ZIP trae movimientos, reglas, unidades y fotos. Guárdalo en Drive o en Archivos. Sin ese archivo, si borras la app se pierde todo.</p>
-      <button className="btn primary block" type="button" data-testid="export-backup" disabled={busy} onClick={() => void exportZip()}>
-        {busy ? 'Creando ZIP…' : 'Exportar respaldo'}
+      <button className="btn primary block" type="button" data-testid="export-backup" disabled={busy} onClick={() => void exportZip(false)}>
+        {busy ? 'Creando ZIP…' : 'Respaldo completo'}
+      </button>
+      <button className="btn block" type="button" disabled={busy} onClick={() => void exportZip(true)}>
+        Solo {finance.side === 'negocio' ? 'Negocio' : 'Personal'}
       </button>
       {file?.kind === 'link' ? (
         <FileLink url={file.url} filename={file.filename} label="Guardar ZIP" onDone={() => { URL.revokeObjectURL(file.url); setFile(null) }} />

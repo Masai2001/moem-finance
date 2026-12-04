@@ -1,11 +1,13 @@
 import JSZip from 'jszip'
 import { db } from './db.ts'
 import { todayISO } from './dates.ts'
-import type { Account, Budget, Category, ChangeLogEntry, Rule, Setting, Transaction, Unit } from './types.ts'
+import { migrateRecord } from './migrate.ts'
+import type { Account, Budget, Category, ChangeLogEntry, Rule, Setting, Side, Transaction, Unit } from './types.ts'
 
 export interface BackupData {
   app: 'moem-finance' | 'caja'
   version: 1
+  part?: 'todo' | 'lado'
   exportedAt: string
   units: Unit[]
   categories: Category[]
@@ -18,8 +20,8 @@ export interface BackupData {
   photos: { id: string; txId: string; file: string }[]
 }
 
-export async function buildBackup(): Promise<{ blob: Blob; filename: string }> {
-  const [units, categories, rules, budgets, accounts, transactions, settings, changes, photos] = await Promise.all([
+export async function buildBackup(side?: Side | null): Promise<{ blob: Blob; filename: string }> {
+  const [units, categories, rules, budgets, accounts, allTransactions, settings, changes, allPhotos] = await Promise.all([
     db.units.toArray(),
     db.categories.toArray(),
     db.rules.toArray(),
@@ -30,9 +32,13 @@ export async function buildBackup(): Promise<{ blob: Blob; filename: string }> {
     db.changes.toArray(),
     db.photos.toArray(),
   ])
+  const transactions = side ? allTransactions.filter((tx) => tx.side === side) : allTransactions
+  const ids = new Set(transactions.map((tx) => tx.id))
+  const photos = side ? allPhotos.filter((photo) => ids.has(photo.txId)) : allPhotos
   const data: BackupData = {
     app: 'moem-finance',
     version: 1,
+    part: side ? 'lado' : 'todo',
     exportedAt: new Date().toISOString(),
     units,
     categories,
@@ -48,7 +54,7 @@ export async function buildBackup(): Promise<{ blob: Blob; filename: string }> {
   zip.file('moem-finance.json', JSON.stringify(data))
   for (const photo of photos) zip.file(`fotos/${photo.id}.jpg`, photo.blob)
   const blob = await zip.generateAsync({ type: 'blob' })
-  return { blob, filename: `moem-finance-backup-${todayISO()}.zip` }
+  return { blob, filename: `moem-finance-backup-${side ? `${side}-` : ''}${todayISO()}.zip` }
 }
 
 function asArray<T>(value: unknown): T[] {
@@ -80,8 +86,22 @@ export async function importBackup(file: Blob): Promise<{ transactions: number; 
   }
   const counts = new Map<string, number>()
   for (const photo of photoRows) counts.set(photo.txId, (counts.get(photo.txId) ?? 0) + 1)
-  for (const tx of transactions) tx.photoCount = counts.get(tx.id) ?? 0
+  for (const tx of transactions) {
+    const next = migrateRecord(tx)
+    tx.side = next.side
+    tx.unitId = next.unitId
+    tx.categoryId = next.categoryId
+    tx.photoCount = counts.get(tx.id) ?? 0
+  }
   if (!settings.some((item) => item.key === 'seeded')) settings.push({ key: 'seeded', value: '1' })
+  if (parsed.part === 'lado') {
+    await db.transaction('rw', db.transactions, db.photos, db.changes, async () => {
+      for (const tx of transactions) await db.transactions.put(tx)
+      for (const photo of photoRows) await db.photos.put(photo)
+      await db.changes.add({ at: Date.now(), entity: 'database', op: 'put', id: 'import-lado' })
+    })
+    return { transactions: transactions.length, photos: photoRows.length }
+  }
 
   await db.transaction('rw', [db.units, db.categories, db.rules, db.budgets, db.accounts, db.transactions, db.photos, db.settings, db.changes], async () => {
     await Promise.all([

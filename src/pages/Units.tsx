@@ -2,16 +2,16 @@ import { useState } from 'react'
 import { useFinance } from '../finance.tsx'
 import { saveUnit } from '../lib/db.ts'
 import { UNIT_COLORS } from '../lib/seed.ts'
-import type { Unit, UnitKind } from '../lib/types.ts'
+import type { Unit } from '../lib/types.ts'
 import { go } from '../router.ts'
 
 export function UnitsPage() {
   const finance = useFinance()
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
-  const [kind, setKind] = useState<UnitKind>('negocio')
-  const active = finance.units.filter((unit) => unit.archived === 0)
-  const archived = finance.units.filter((unit) => unit.archived === 1)
+  const businessUnits = finance.units.filter((unit) => unit.kind === 'negocio')
+  const active = businessUnits.filter((unit) => unit.archived === 0)
+  const archived = businessUnits.filter((unit) => unit.archived === 1)
 
   async function add() {
     const full = name.trim()
@@ -24,7 +24,7 @@ export function UnitsPage() {
       id: `unit-${crypto.randomUUID()}`,
       name: full,
       shortName: short,
-      kind,
+      kind: 'negocio',
       color: UNIT_COLORS[finance.units.length % UNIT_COLORS.length],
       archived: 0,
       sort: finance.units.length,
@@ -52,8 +52,8 @@ export function UnitsPage() {
           <h1>Unidades</h1>
         </div>
       </header>
-      <p className="muted">Personal, Handyman y TikTok Agency. Puedes renombrar o agregar otra.</p>
-      {finance.units.map((unit) => (
+      <p className="muted">Unidades del lado Negocio: Handyman (Moem Fix Pro / Angi) y TikTok Agency. Puedes renombrar o agregar otra.</p>
+      {businessUnits.map((unit) => (
         <UnitEditor key={unit.id} unit={unit} onArchive={(value) => void archive(unit, value)} />
       ))}
       {archived.length > 0 ? <p className="muted">Las archivadas siguen en el historial.</p> : null}
@@ -61,11 +61,7 @@ export function UnitsPage() {
       <div className="card">
         <input className="field" value={name} placeholder="Nombre" onChange={(event) => setName(event.target.value)} />
         <input className="field" value={shortName} placeholder="Nombre corto" onChange={(event) => setShortName(event.target.value)} />
-        <select className="field" value={kind} onChange={(event) => setKind(event.target.value as UnitKind)}>
-          <option value="negocio">Negocio</option>
-          <option value="personal">Personal</option>
-        </select>
-        <button className="btn primary block" type="button" onClick={() => void add()}>Agregar</button>
+        <button className="btn primary block" type="button" onClick={() => void add()}>Agregar unidad de negocio</button>
       </div>
     </div>
   )

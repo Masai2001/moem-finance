@@ -257,6 +257,23 @@ html.dark .chip.on, html.dark .seg button.on { background: var(--accent); color:
 textarea.field { min-height: 80px; resize: vertical; }
 .label { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
 .field-block { display: flex; flex-direction: column; }
+.side-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side-switch button {
+  min-height: 54px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  font-size: 17px;
+  font-weight: 800;
+}
+.side-switch .personal { background: #e7f0fa; color: #1d4e89; }
+.side-switch .personal.on { background: #1d4e89; color: #fff; border-color: #163a66; }
+.side-switch .negocio { background: #e5f6ee; color: #0e6b4f; }
+.side-switch .negocio.on { background: #0e6b4f; color: #f3fff8; border-color: #0a4a36; }
+html.dark .side-switch .personal { background: #1a2c44; color: #b9d4f5; }
+html.dark .side-switch .personal.on { background: #2f6fad; color: #fff; }
+html.dark .side-switch .negocio { background: #163028; color: #b7f0d4; }
+html.dark .side-switch .negocio.on { background: #14805e; color: #fff; }
+.compare-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .seg button { justify-content: center; border-radius: 16px; min-height: 52px; font-size: 16px; }
 

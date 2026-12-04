@@ -1,4 +1,5 @@
 export type TxType = 'gasto' | 'ingreso'
+export type Side = 'personal' | 'negocio'
 export type UnitKind = 'personal' | 'negocio'
 export type CategoryScope = 'personal' | 'negocio' | 'ambos'
 export type RuleSource = 'sistema' | 'usuario' | 'aprendida'
@@ -29,6 +30,7 @@ export interface Rule {
   pattern: string
   categoryId: string
   unitId: string | null
+  side?: Side
   type: TxType | 'ambos'
   source: RuleSource
 }
@@ -39,7 +41,8 @@ export interface Transaction {
   amountCents: number
   merchant: string
   categoryId: string
-  unitId: string
+  side: Side
+  unitId: string | null
   date: string
   account: string
   notes: string
@@ -86,7 +89,8 @@ export interface TxInput {
   amountCents: number
   merchant: string
   categoryId: string
-  unitId: string
+  side: Side
+  unitId: string | null
   date: string
   account: string
   notes: string

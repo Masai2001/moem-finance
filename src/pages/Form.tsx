@@ -7,7 +7,8 @@ import { formatAmountInput, parseAmountToCents } from '../lib/money.ts'
 import { readReceipt } from '../lib/ocr.ts'
 import { categoryFits, defaultCategoryId, planLearning, suggest } from '../lib/suggest.ts'
 import { db } from '../lib/db.ts'
-import { MAX_PHOTOS, type TxType } from '../lib/types.ts'
+import { MAX_PHOTOS, type Side, type TxType } from '../lib/types.ts'
+import { SideSwitch } from './PeriodBar.tsx'
 import { go } from '../router.ts'
 import { Block, Dialog } from '../ui.tsx'
 import { cx } from '../lib/text.ts'
@@ -23,11 +24,12 @@ export function FormPage({ id }: { id?: string }) {
   const finance = useFinance()
   const existing = id ? finance.transactions.find((tx) => tx.id === id) : undefined
   const urls = useRef<string[]>([])
-  const touched = useRef({ amount: Boolean(existing), merchant: Boolean(existing), date: Boolean(existing), category: Boolean(existing), unit: Boolean(existing) })
+  const touched = useRef({ amount: Boolean(existing), merchant: Boolean(existing), date: Boolean(existing), category: Boolean(existing), unit: Boolean(existing), side: Boolean(existing) })
   const [type, setType] = useState<TxType>(existing?.type ?? finance.lastType)
   const [amount, setAmount] = useState(existing ? formatAmountInput(existing.amountCents) : '')
   const [merchant, setMerchant] = useState(existing?.merchant ?? '')
-  const [unitId, setUnitId] = useState(existing?.unitId ?? finance.lastUnitId)
+  const [side, setSide] = useState<Side>(existing?.side ?? finance.side)
+  const [unitId, setUnitId] = useState<string | null>(existing ? existing.unitId : finance.side === 'negocio' ? finance.lastUnitId : null)
   const [categoryId, setCategoryId] = useState(existing?.categoryId ?? '')
   const [date, setDate] = useState(existing?.date ?? todayISO())
   const [account, setAccount] = useState(existing?.account ?? finance.lastAccount)
@@ -62,30 +64,35 @@ export function FormPage({ id }: { id?: string }) {
   }, [id])
 
   const suggestion = useMemo(
-    () => suggest(merchant, type, finance.rules, finance.categories),
-    [finance.categories, finance.rules, merchant, type],
+    () => suggest(merchant, type, finance.rules, finance.categories, touched.current.side ? side : null),
+    [finance.categories, finance.rules, merchant, side, type],
   )
 
   useEffect(() => {
-    const suggestedUnit = suggestion?.unitId && finance.units.some((unit) => unit.id === suggestion.unitId && unit.archived === 0)
+    const activeSide = !touched.current.side && suggestion ? suggestion.side : side
+    if (!touched.current.side && suggestion && suggestion.side !== side) setSide(suggestion.side)
+    const suggestedUnit = activeSide === 'negocio' && suggestion?.unitId && finance.units.some((unit) => unit.id === suggestion.unitId && unit.archived === 0)
       ? suggestion.unitId
       : null
-    const nextUnit = !touched.current.unit && suggestedUnit ? suggestedUnit : unitId
-    if (!touched.current.unit && suggestedUnit && suggestedUnit !== unitId) setUnitId(suggestedUnit)
+    if (activeSide === 'personal') {
+      if (unitId !== null) setUnitId(null)
+    } else if (!touched.current.unit && suggestedUnit && suggestedUnit !== unitId) {
+      setUnitId(suggestedUnit)
+    } else if (activeSide === 'negocio' && !unitId) {
+      setUnitId(suggestedUnit ?? finance.lastUnitId)
+    }
     if (touched.current.category) return
-    const unit = finance.units.find((item) => item.id === nextUnit)
     const suggestedCategory = finance.categories.find((category) => category.id === suggestion?.categoryId)
-    const next = suggestion && categoryFits(suggestedCategory, type, unit?.kind)
+    const next = suggestion && categoryFits(suggestedCategory, type, activeSide)
       ? suggestion.categoryId
-      : defaultCategoryId(type, unit?.kind, finance.categories)
+      : defaultCategoryId(type, activeSide, finance.categories)
     setCategoryId((current) => (current === next ? current : next))
-  }, [finance.categories, finance.units, suggestion, type, unitId])
+  }, [finance.categories, finance.lastUnitId, finance.units, side, suggestion, type, unitId])
 
-  const unit = finance.units.find((item) => item.id === unitId)
   const visible = finance.categories
-    .filter((category) => categoryFits(category, type, unit?.kind))
+    .filter((category) => categoryFits(category, type, side))
     .sort((a, b) => a.sort - b.sort)
-  const learning = planLearning(merchant, type, categoryId, unitId, finance.rules, finance.categories)
+  const learning = planLearning(merchant, type, categoryId, unitId, finance.rules, finance.categories, side)
 
   function track(blob: Blob): string {
     const url = URL.createObjectURL(blob)
@@ -134,8 +141,8 @@ export function FormPage({ id }: { id?: string }) {
       setError('Escribe un monto mayor que cero.')
       return
     }
-    if (!categoryId || !unitId || !date) {
-      setError('Revisa categoría, unidad y fecha.')
+    if (!categoryId || !date || (side === 'negocio' && !unitId)) {
+      setError('Revisa categoría, lado y fecha.')
       return
     }
     const droppedLastPhoto = Boolean(existing && existing.photoCount > 0 && photos.length === 0)
@@ -145,7 +152,8 @@ export function FormPage({ id }: { id?: string }) {
     }
     setBusy(true)
     setError('')
-    const input = { type, amountCents, merchant, categoryId, unitId, date, account, notes }
+    const input = { type, amountCents, merchant, categoryId, side, unitId: side === 'personal' ? null : unitId, date, account, notes }
+    finance.setSide(side)
     const fresh = photos.filter((photo) => !photo.existing).map((photo) => photo.blob)
     try {
       if (existing) {
@@ -217,6 +225,15 @@ export function FormPage({ id }: { id?: string }) {
         <button type="button" data-testid="type-gasto" className={cx(type === 'gasto' && 'on')} onClick={() => { touched.current.category = false; setManualCategory(false); setType('gasto') }}>Gasto</button>
         <button type="button" data-testid="type-ingreso" className={cx(type === 'ingreso' && 'on')} onClick={() => { touched.current.category = false; setManualCategory(false); setType('ingreso') }}>Ingreso</button>
       </div>
+      <SideSwitch value={side} onChange={(next) => {
+        touched.current.side = true
+        touched.current.category = false
+        setManualCategory(false)
+        setSide(next)
+        finance.setSide(next)
+        if (next === 'personal') setUnitId(null)
+        else setUnitId((current) => current ?? finance.lastUnitId)
+      }} />
 
       <label className="amount-field">
         <span>$</span>
@@ -234,25 +251,21 @@ export function FormPage({ id }: { id?: string }) {
         <input className="field" data-testid="merchant-input" value={merchant} autoComplete="off" spellCheck={false} placeholder="Home Depot, cliente, Zelle…" onChange={(event) => { touched.current.merchant = true; setMerchant(event.target.value) }} />
       </Block>
 
-      <Block label="Unidad">
-        <div className="wrap-row">
-          {finance.activeUnits.map((item) => (
-            <button key={item.id} type="button" data-testid={`unit-${item.id}`} className={cx('chip', unitId === item.id && 'on')} onClick={() => {
-              touched.current.unit = true
-              setUnitId(item.id)
-              const nextUnit = finance.units.find((unitItem) => unitItem.id === item.id)
-              const current = finance.categories.find((category) => category.id === categoryId)
-              if (!categoryFits(current, type, nextUnit?.kind)) {
-                touched.current.category = false
-                setManualCategory(false)
-              }
-            }}>
-              <i className="dot" style={{ background: item.color }} />
-              {item.shortName}
-            </button>
-          ))}
-        </div>
-      </Block>
+      {side === 'negocio' ? (
+        <Block label="Unidad del negocio">
+          <div className="wrap-row">
+            {finance.activeUnits.map((item) => (
+              <button key={item.id} type="button" data-testid={`unit-${item.id}`} className={cx('chip', unitId === item.id && 'on')} onClick={() => {
+                touched.current.unit = true
+                setUnitId(item.id)
+              }}>
+                <i className="dot" style={{ background: item.color }} />
+                {item.shortName}
+              </button>
+            ))}
+          </div>
+        </Block>
+      ) : null}
 
       <Block label="Categoría" hint={learning === 'upsert' ? 'Se recordará para la próxima vez.' : suggestion && !manualCategory ? `Sugerida por “${suggestion.pattern}”.` : undefined}>
         <div className="wrap-row">

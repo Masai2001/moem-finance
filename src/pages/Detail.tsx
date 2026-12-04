@@ -62,7 +62,8 @@ export function DetailPage({ id }: { id: string }) {
       <p className="muted">{formatDayLong(tx.date)}</p>
       <div className="wrap-row">
         <span className="chip">{finance.categoryName(tx.categoryId)}</span>
-        <span className="chip"><i className="dot" style={{ background: unit?.color }} />{unit?.shortName}</span>
+        <span className="chip">{tx.side === 'negocio' ? 'Negocio' : 'Personal'}</span>
+        {tx.side === 'negocio' ? <span className="chip"><i className="dot" style={{ background: unit?.color }} />{unit?.shortName ?? 'Negocio'}</span> : null}
         {tx.account ? <span className="chip">{tx.account}</span> : null}
       </div>
       {tx.notes ? <p>{tx.notes}</p> : null}

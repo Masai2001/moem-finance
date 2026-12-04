@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
-import { SEED_ACCOUNTS, SEED_CATEGORIES, SEED_RULES, SEED_UNITS } from './seed.ts'
-import { planLearning } from './suggest.ts'
+import { migrateRecord } from './migrate.ts'
+import { RETIRED_CATEGORY_IDS, SEED_ACCOUNTS, SEED_CATEGORIES, SEED_RULES, SEED_UNITS } from './seed.ts'
+import { planLearning, ruleSide } from './suggest.ts'
 import { normalize } from './text.ts'
 import type {
   Account,
@@ -39,6 +40,26 @@ export class FinanceDB extends Dexie {
       settings: 'key',
       changes: '++seq, at, entity',
     })
+    this.version(2).stores({
+      transactions: 'id, date, unitId, categoryId, type, demo, side',
+    }).upgrade(async (trans) => {
+      await trans.table('transactions').toCollection().modify((row: Transaction) => {
+        const next = migrateRecord(row)
+        row.side = next.side
+        row.unitId = next.unitId
+        row.categoryId = next.categoryId
+      })
+      await trans.table('rules').toCollection().modify((rule: Rule) => {
+        const side = ruleSide(rule)
+        rule.side = side
+        rule.unitId = side === 'personal' ? null : rule.unitId
+        rule.categoryId = migrateRecord({ unitId: rule.unitId, side, categoryId: rule.categoryId }).categoryId
+      })
+      await trans.table('budgets').toCollection().modify((budget: Budget) => {
+        const next = remapBudgetCategory(budget.categoryId)
+        if (next !== budget.categoryId) budget.categoryId = next
+      })
+    })
   }
 }
 
@@ -46,15 +67,21 @@ export const db = new FinanceDB()
 
 let seeding: Promise<void> | null = null
 
+function remapBudgetCategory(categoryId: string): string {
+  if (categoryId === 'trabajos') return 'pago-cliente'
+  if (categoryId === 'creadores') return 'subcontratistas'
+  if (categoryId === 'otros-ingresos') return 'otros-ingreso-personal'
+  return categoryId
+}
+
 async function log(entry: Omit<ChangeLogEntry, 'seq' | 'at'>): Promise<void> {
   await db.changes.add({ ...entry, at: Date.now() })
 }
 
 export function ensureSeed(): Promise<void> {
   if (!seeding) {
-    seeding = seedInner().catch((error: unknown) => {
+    seeding = seedInner().finally(() => {
       seeding = null
-      throw error
     })
   }
   return seeding
@@ -62,20 +89,61 @@ export function ensureSeed(): Promise<void> {
 
 async function seedInner(): Promise<void> {
   const existing = await db.settings.get('seeded')
-  if (existing) return
-  const count = await db.units.count()
-  if (count > 0) {
+  if (!existing) {
+    const units = await db.units.count()
+    const txs = await db.transactions.count()
+    if (units === 0 && txs === 0) {
+      await db.transaction('rw', db.units, db.categories, db.rules, db.accounts, db.settings, async () => {
+        const again = await db.settings.get('seeded')
+        if (again) return
+        await db.units.bulkAdd(SEED_UNITS)
+        await db.categories.bulkAdd(SEED_CATEGORIES)
+        await db.rules.bulkAdd(SEED_RULES)
+        await db.accounts.bulkAdd(SEED_ACCOUNTS)
+        await db.settings.put({ key: 'seeded', value: '1' })
+        await db.settings.put({ key: 'catalog-v2', value: '1' })
+      })
+      return
+    }
     await db.settings.put({ key: 'seeded', value: '1' })
-    return
   }
-  await db.transaction('rw', db.units, db.categories, db.rules, db.accounts, db.settings, async () => {
-    const again = await db.settings.get('seeded')
-    if (again) return
-    await db.units.bulkAdd(SEED_UNITS)
-    await db.categories.bulkAdd(SEED_CATEGORIES)
-    await db.rules.bulkAdd(SEED_RULES)
-    await db.accounts.bulkAdd(SEED_ACCOUNTS)
-    await db.settings.put({ key: 'seeded', value: '1' })
+  if (!(await db.settings.get('catalog-v2'))) await applyCatalogV2()
+}
+
+async function applyCatalogV2(): Promise<void> {
+  await db.transaction('rw', [db.transactions, db.units, db.categories, db.rules, db.budgets, db.settings, db.changes], async () => {
+    const txs = await db.transactions.toArray()
+    for (const tx of txs) {
+      const next = migrateRecord(tx)
+      if (tx.side !== next.side || tx.unitId !== next.unitId || tx.categoryId !== next.categoryId) {
+        await db.transactions.update(tx.id, next)
+      }
+    }
+    await db.categories.bulkPut(SEED_CATEGORIES)
+    for (const id of RETIRED_CATEGORY_IDS) {
+      if (await db.categories.get(id)) await db.categories.update(id, { archived: 1 })
+    }
+    for (const unit of SEED_UNITS) {
+      const current = await db.units.get(unit.id)
+      if (!current) await db.units.add(unit)
+      else await db.units.update(unit.id, { name: unit.name, shortName: unit.shortName, kind: 'negocio', archived: 0 })
+    }
+    if (await db.units.get('personal')) await db.units.update('personal', { archived: 1, kind: 'personal' })
+    const rules = await db.rules.toArray()
+    for (const rule of rules) {
+      if (rule.source === 'sistema') continue
+      const side = ruleSide(rule)
+      const categoryId = migrateRecord({ unitId: rule.unitId, side, categoryId: rule.categoryId }).categoryId
+      await db.rules.update(rule.id, { side, categoryId, unitId: side === 'personal' ? null : rule.unitId })
+    }
+    await db.rules.bulkPut(SEED_RULES)
+    const budgets = await db.budgets.toArray()
+    for (const budget of budgets) {
+      const categoryId = remapBudgetCategory(budget.categoryId)
+      if (categoryId !== budget.categoryId) await db.budgets.update(budget.id, { categoryId })
+    }
+    await db.settings.put({ key: 'catalog-v2', value: '1' })
+    await db.changes.add({ at: Date.now(), entity: 'database', op: 'replace', id: 'catalog-v2' })
   })
 }
 
@@ -90,16 +158,17 @@ function cleanInput(input: TxInput): TxInput {
 
 async function rememberUse(input: TxInput, now: number): Promise<void> {
   if (input.account) await db.accounts.put({ name: input.account, lastUsed: now })
-  await db.settings.put({ key: 'lastUnitId', value: input.unitId })
+  if (input.unitId) await db.settings.put({ key: 'lastUnitId', value: input.unitId })
   await db.settings.put({ key: 'lastType', value: input.type })
+  await db.settings.put({ key: 'side', value: input.side })
   await db.settings.put({ key: 'lastAccount', value: input.account })
 }
 
 async function applyLearning(input: TxInput): Promise<void> {
   const rules = await db.rules.toArray()
   const categories = await db.categories.toArray()
-  const plan = planLearning(input.merchant, input.type, input.categoryId, input.unitId, rules, categories)
-  const id = `learn:${input.type}:${normalize(input.merchant)}`
+  const plan = planLearning(input.merchant, input.type, input.categoryId, input.unitId, rules, categories, input.side)
+  const id = `learn:${input.side}:${input.type}:${normalize(input.merchant)}`
   if (plan === 'delete') {
     await db.rules.delete(id)
     await log({ entity: 'rule', op: 'delete', id })
@@ -108,7 +177,8 @@ async function applyLearning(input: TxInput): Promise<void> {
       id,
       pattern: input.merchant.trim(),
       categoryId: input.categoryId,
-      unitId: input.unitId,
+      unitId: input.side === 'personal' ? null : input.unitId,
+      side: input.side,
       type: input.type,
       source: 'aprendida',
     })
