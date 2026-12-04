@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#0A0A0A"/><clipPath id="c3"><path d="M110 700 C 520 700 840 500 914 130 L 910 880 L 110 880 Z"/></clipPath><path d="M110 700 C 520 700 840 500 914 130 L 910 880 L 110 880 Z" fill="#2EB84B"/><g clip-path="url(#c3)"><path d="M -200 700 L 110 700 C 520 700 840 500 914 130 L 960 -150" transform="translate(-40,190)" fill="none" stroke="#0A0A0A" stroke-width="48"/></g></svg>
